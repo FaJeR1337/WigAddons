@@ -70,6 +70,10 @@ public final class RitualSession {
 		if (forcedArea != null) {
 			return forcedArea;
 		}
+		String sidebar = sidebarArea(mc);
+		if (sidebar != null) {
+			return sidebar;
+		}
 		if (mc.getConnection() == null) {
 			return null;
 		}
@@ -81,6 +85,28 @@ public final class RitualSession {
 			String area = RitualAltar.areaFromTab(name.getString());
 			if (area != null) {
 				return area;
+			}
+		}
+		return null;
+	}
+
+	/** The place the scoreboard's side panel names (the line with the pin: "Void Slate"), or null. */
+	private static String sidebarArea(Minecraft mc) {
+		if (mc.level == null) {
+			return null;
+		}
+		net.minecraft.world.scores.Scoreboard board = mc.level.getScoreboard();
+		net.minecraft.world.scores.Objective objective = board.getDisplayObjective(net.minecraft.world.scores.DisplaySlot.SIDEBAR);
+		if (objective == null) {
+			return null;
+		}
+		String wanted = WigState.config.ritualArea.trim();
+		for (net.minecraft.world.scores.PlayerScoreEntry entry : board.listPlayerScores(objective)) {
+			net.minecraft.world.scores.PlayerTeam team = board.getPlayersTeam(entry.owner());
+			String text = net.minecraft.world.scores.PlayerTeam.formatNameForTeam(team, Component.literal(entry.owner())).getString();
+			String plain = text.replaceAll("\u00a7.", "").replaceAll("[^\\p{L}\\p{N} ']", "").trim();
+			if (plain.equalsIgnoreCase(wanted)) {
+				return plain;
 			}
 		}
 		return null;

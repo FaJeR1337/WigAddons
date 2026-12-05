@@ -352,6 +352,7 @@ public final class WigGui {
 			com.wiggox.wigaddons.Compat.setScreen(Minecraft.getInstance(), null);
 			RitualReport.run();
 		});
+		b.section("petattributes", "Pet & Attributes");
 		b.slider("pet", "Mythic Endermite Pet level", "Its Sacrificer ability makes the bonus roll of a sacrifice 0.1% likelier a level, up to 10% at 100. 0 is no pet.",
 			0, 100, 1, () -> config.ritualPetLevel, v -> {
 				config.ritualPetLevel = (int) Math.round(v);
@@ -372,6 +373,7 @@ public final class WigGui {
 				config.ritualEchoOfEchoes = (int) Math.round(v);
 				WigState.saveConfig();
 			});
+		b.endSection();
 		b.toggle("buyorders", "Buy fragments with buy orders", "On: the fragments cost the highest buy order plus 0.1 each. Off: an instant buy's price.",
 			() -> config.ritualBuyOrders, v -> {
 				config.ritualBuyOrders = v;
@@ -395,7 +397,7 @@ public final class WigGui {
 				config.ritualSession = v;
 				WigState.saveConfig();
 			});
-		b.text("area", "Ritual area", "The area the tab list's Area line says while you are at the altar.",
+		b.text("area", "Ritual area", "The area the scoreboard (or the tab list's Area line) names while you are at the altar.",
 			() -> config.ritualArea, v -> {
 				config.ritualArea = v == null || v.isBlank() ? "Void Slate" : v.trim();
 				WigState.saveConfig();
