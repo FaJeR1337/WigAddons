@@ -115,6 +115,10 @@ public final class WigConfig {
 	/** Where the tracker is on screen, 0..1 across the free space; dragged in the inventory. */
 	public double ritualHudX = 0.02;
 	public double ritualHudY = 0.55;
+	/** The buy order overlay in the Bazaar menus: on or off, and where it is (dragged in the menu). */
+	public boolean bazaarOrders = true;
+	public double bazaarHudX = 0.02;
+	public double bazaarHudY = 0.2;
 	public boolean autoclickerOn = false;
 	public int autoLeftCps = 10;
 	public int autoLeftKey = 0;
@@ -317,6 +321,8 @@ public final class WigConfig {
 		}
 		ritualHudX = Math.max(0, Math.min(1, Double.isNaN(ritualHudX) ? d.ritualHudX : ritualHudX));
 		ritualHudY = Math.max(0, Math.min(1, Double.isNaN(ritualHudY) ? d.ritualHudY : ritualHudY));
+		bazaarHudX = Math.max(0, Math.min(1, Double.isNaN(bazaarHudX) ? d.bazaarHudX : bazaarHudX));
+		bazaarHudY = Math.max(0, Math.min(1, Double.isNaN(bazaarHudY) ? d.bazaarHudY : bazaarHudY));
 		hudX = Math.max(0, Math.min(1, Double.isNaN(hudX) ? d.hudX : hudX));
 		hudY = Math.max(0, Math.min(1, Double.isNaN(hudY) ? d.hudY : hudY));
 		hudScale = Double.isNaN(hudScale) ? d.hudScale : Math.max(0.5, Math.min(4.0, hudScale));

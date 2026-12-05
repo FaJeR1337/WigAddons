@@ -397,6 +397,11 @@ public final class WigGui {
 				config.ritualSession = v;
 				WigState.saveConfig();
 			});
+		b.toggle("bazaarorders", "Bazaar order tracker", "In a Bazaar menu, shows your dragon fragment buy orders with their price and whether they are still the highest or have been outbid. Drag it in the menu.",
+			() -> config.bazaarOrders, v -> {
+				config.bazaarOrders = v;
+				WigState.saveConfig();
+			});
 		b.button("sessionreset", "Reset session", "Starts the session's profit again from nothing.", "Reset", RitualSession::reset);
 		b.button("totalreset", "Reset total profit", "Sets the total profit, kept across sessions, back to 0.", "Reset", RitualSession::resetTotal);
 	}
