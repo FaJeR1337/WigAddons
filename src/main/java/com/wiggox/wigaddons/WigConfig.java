@@ -106,7 +106,7 @@ public final class WigConfig {
 	public boolean ritualBuyOrders = true;
 	public boolean ritualSellOffers = false;
 	public double ritualTaxPercent = 1.25;
-	/** The most fragments one buy order may be for (the Bazaar allows up to 71,680 of an item). */
+	/** The most fragments one buy order may be for (the Bazaar allows up to 71,680 of an item); 0 is as many as the dragon sack has room for. */
 	public int ritualMaxOrderSize = 640;
 	/** A dragon is only worth it when a sacrifice earns at least this many coins. */
 	public double ritualMinProfit = 0;
@@ -441,7 +441,7 @@ public final class WigConfig {
 		ritualEssenceOfDragons = Math.max(0, Math.min(10, ritualEssenceOfDragons));
 		ritualEchoOfEssence = Math.max(0, Math.min(10, ritualEchoOfEssence));
 		ritualEchoOfEchoes = Math.max(0, Math.min(10, ritualEchoOfEchoes));
-		ritualMaxOrderSize = Math.max(1, Math.min(71_680, ritualMaxOrderSize));
+		ritualMaxOrderSize = Math.max(0, Math.min(71_680, ritualMaxOrderSize));
 		if (!(ritualMinProfit >= 0 && ritualMinProfit <= 1e12)) {
 			ritualMinProfit = d.ritualMinProfit;
 		}
