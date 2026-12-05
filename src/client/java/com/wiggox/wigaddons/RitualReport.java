@@ -47,6 +47,10 @@ public final class RitualReport {
 	private static void print(Map<String, RitualAltar.Quote> prices) {
 		RitualAltar.Settings s = settings();
 		List<RitualAltar.Result> results = RitualAltar.calculateAll(s, prices::get);
+		long age = RitualPrices.ageSeconds();
+		if (age > 120) {
+			Chat.error("The Bazaar's prices are " + age / 60 + " minutes old.");
+		}
 		if (results.isEmpty()) {
 			Chat.error("Ritual Altar: the Bazaar has no prices for the fragments or the rewards.");
 			return;
