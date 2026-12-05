@@ -6,7 +6,6 @@ import java.util.Map;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -14,7 +13,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 
 /**
- * The profit of a stay in the ritual area. While the area (the tab list's "Area:" line, Void Slate) is the one the settings name, each pair of
+ * The profit of a stay in the ritual area. While the area (the place the scoreboard names, Void Slate) is the one the settings name, each pair of
  * dragon boots that leaves the hand at the altar counts as a sacrifice worth what the calculator says it earns.
  */
 public final class RitualSession {
@@ -65,7 +64,7 @@ public final class RitualSession {
 		return lines;
 	}
 
-	/** The area named by the tab list, or null. */
+	/** The area named by the scoreboard's side panel, or null. */
 	private static String area(Minecraft mc) {
 		if (forcedArea != null) {
 			return forcedArea;
@@ -73,19 +72,6 @@ public final class RitualSession {
 		String sidebar = sidebarArea(mc);
 		if (sidebar != null) {
 			return sidebar;
-		}
-		if (mc.getConnection() == null) {
-			return null;
-		}
-		for (PlayerInfo info : mc.getConnection().getListedOnlinePlayers()) {
-			Component name = info.getTabListDisplayName();
-			if (name == null) {
-				continue;
-			}
-			String area = RitualAltar.areaFromTab(name.getString());
-			if (area != null) {
-				return area;
-			}
 		}
 		return null;
 	}

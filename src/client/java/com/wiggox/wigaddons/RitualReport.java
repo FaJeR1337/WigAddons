@@ -47,24 +47,13 @@ public final class RitualReport {
 	private static void print(Map<String, RitualAltar.Quote> prices) {
 		RitualAltar.Settings s = settings();
 		List<RitualAltar.Result> results = RitualAltar.calculateAll(s, prices::get);
-		Chat.info("Ritual Altar, per pair of boots (" + RitualAltar.BOOTS_FRAGMENTS + " fragments): " + (s.buyOrders() ? "fragments from buy orders" : "fragments instant bought")
-			+ ", " + (s.sellOffers() ? "sold with sell offers" : "sold instantly") + ", " + s.taxPercent() + "% tax"
-			+ (s.recycleFragments() ? ", the fragments gained put into the next boots." : "."), GRAY);
-		Chat.info("Pet " + (s.petLevel() > 0 ? "Mythic Endermite " + s.petLevel() + " (" + String.format("%.1f", RitualAltar.bonusChance(s.petLevel()) * 100) + "% bonus roll)" : "none (45% bonus roll)")
-			+ ", Essence of Dragons " + s.essenceOfDragons() + ", Echo of Essence " + s.echoOfEssence() + ", Echo of Echoes " + s.echoOfEchoes()
-			+ " (essence x" + String.format("%.3f", RitualAltar.essenceMultiplier(s.essenceOfDragons(), s.echoOfEssence(), s.echoOfEchoes())) + ").", GRAY);
 		if (results.isEmpty()) {
 			Chat.error("Ritual Altar: the Bazaar has no prices for the fragments or the rewards.");
 			return;
 		}
-		int place = 1;
 		for (RitualAltar.Result r : results) {
-			String line = "#" + place++ + " " + r.dragon().name() + ": " + (r.profit() >= 0 ? "+" : "") + coins(r.profit()) + " coins ("
-				+ String.format("%+.0f", r.returnOnCost() * 100) + "%)  cost " + coins(r.cost()) + (s.recycleFragments() ? " (" + String.format("%.1f", r.fragmentsBought()) + " fragments bought)" : "") + ", essence " + coins(r.essenceValue()) + ", bonus items " + coins(r.bonusValue());
-			Chat.info(line, r.profit() >= 0 ? GREEN : RED);
+			double perFragment = r.cost() / Math.max(1e-9, r.fragmentsBought());
+			Chat.info(r.dragon().name() + ": " + coins(perFragment) + "/fragment, " + (r.profit() >= 0 ? "+" : "") + coins(r.profit()) + " profit", r.profit() >= 0 ? GREEN : RED);
 		}
-		RitualAltar.Result best = results.get(0);
-		Chat.info(best.profit() > 0 ? "Best: " + best.dragon().name() + " boots, " + coins(best.profit()) + " coins a sacrifice."
-			: "Nothing makes a profit with these settings; the best is " + best.dragon().name() + " at " + coins(best.profit()) + ".", GRAY);
 	}
 }
