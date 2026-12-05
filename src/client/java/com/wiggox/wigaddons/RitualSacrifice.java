@@ -233,16 +233,29 @@ public final class RitualSacrifice {
 		switch (phase) {
 			case SELECT -> {
 				int slot = bootsSlot(player);
-				if (screen != null && !isSacrificeMenu(screen)) {
+				boolean inventoryOpen = screen instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen;
+				if (screen != null && !isSacrificeMenu(screen) && !inventoryOpen) {
 					if (now - phaseAt > TIMEOUT_MS) {
 						stop("a menu is open");
 					}
+					return;
+				}
+				if (slot >= 0 && inventoryOpen) {
+					// the boots are in the hotbar: the inventory goes shut again before the altar
+					player.closeContainer();
+					enter(Phase.SELECT, jitter(200, 400));
 					return;
 				}
 				if (slot < 0) {
 					int from = inventoryBootsSlot(player);
 					if (from < 0) {
 						stop("no dragon boots left");
+						return;
+					}
+					// moving things takes the inventory being open, like for a player: open it, wait a moment, then move
+					if (!inventoryOpen) {
+						Compat.setScreen(mc, new net.minecraft.client.gui.screens.inventory.InventoryScreen(player));
+						enter(Phase.SELECT, jitter(300, 550));
 						return;
 					}
 					// out of the inventory and into the hotbar: a swap with the hotbar slot, as the click with a number key does
