@@ -28,7 +28,7 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class RitualSacrifice {
 	private enum Phase {
-		SELECT, AIM, OPENING, CLICK_BUTTON, RESULT, COOLDOWN, CRAFT_COMMAND, CRAFT_WAIT, CRAFT_CLICK, CRAFT_RESULT, CLAIM_COMMAND, CLAIM_WAIT_BZ, CLAIM_WAIT_ORDERS, CLAIM_RUN
+		SELECT, AIM, OPENING, CLICK_BUTTON, RESULT, COOLDOWN, CRAFT_COMMAND, CRAFT_WAIT, CRAFT_CLICK, CRAFT_RESULT, CLAIM_COMMAND, CLAIM_WAIT_BZ, CLAIM_WAIT_ORDERS, CLAIM_RUN, DEPOSIT_START, DEPOSIT_WAIT_SACK, DEPOSIT_CLICK, DEPOSIT_DONE
 	}
 
 	private static final double REACH = 4.5;
@@ -487,8 +487,67 @@ public final class RitualSacrifice {
 				} else if (now - noneSince > 1500) {
 					player.closeContainer();
 					tries = 0;
-					enter(Phase.CRAFT_COMMAND, jitter(500, 900));
+					enter(Phase.DEPOSIT_START, jitter(500, 900));
 				}
+			}
+			case DEPOSIT_START -> {
+				boolean inventoryOpen = screen instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen;
+				if (screen != null && !inventoryOpen) {
+					player.closeContainer();
+					enter(Phase.DEPOSIT_START, jitter(250, 450));
+					return;
+				}
+				int sack = -1;
+				for (int i = 0; i < 36 && sack < 0; i++) {
+					if (id(player.getInventory().getItem(i)).endsWith("_DRAGON_SACK")) {
+						sack = i;
+					}
+				}
+				if (sack < 0) {
+					stop("there is no dragon sack in your inventory to put the fragments in");
+					return;
+				}
+				if (!inventoryOpen) {
+					Compat.setScreen(mc, new net.minecraft.client.gui.screens.inventory.InventoryScreen(player));
+					enter(Phase.DEPOSIT_START, jitter(300, 550));
+					return;
+				}
+				// a right click on the sack, in the inventory, opens it
+				mc.gameMode.handleContainerInput(player.inventoryMenu.containerId, sack < 9 ? 36 + sack : sack, 1, ContainerInput.PICKUP, player);
+				enter(Phase.DEPOSIT_WAIT_SACK, 0);
+			}
+			case DEPOSIT_WAIT_SACK -> {
+				if (screen instanceof AbstractContainerScreen<?> && !(screen instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen)
+					&& screen.getTitle().getString().contains("Sack")) {
+					enter(Phase.DEPOSIT_CLICK, jitter(300, 550));
+				} else if (now - phaseAt > TIMEOUT_MS) {
+					if (++tries > 3) {
+						stop("the sack did not open");
+					} else {
+						enter(Phase.DEPOSIT_START, jitter(400, 800));
+					}
+				}
+			}
+			case DEPOSIT_CLICK -> {
+				if (!(screen instanceof AbstractContainerScreen<?> menu)) {
+					enter(Phase.DEPOSIT_START, jitter(300, 600));
+					return;
+				}
+				for (Slot slot : menu.getMenu().slots) {
+					if (!slot.getItem().isEmpty() && slot.getItem().getHoverName().getString().contains("Insert inventory")) {
+						mc.gameMode.handleContainerInput(menu.getMenu().containerId, slot.index, 0, ContainerInput.PICKUP, player);
+						enter(Phase.DEPOSIT_DONE, jitter(900, 1400));
+						return;
+					}
+				}
+				stop("no Insert inventory button in the sack");
+			}
+			case DEPOSIT_DONE -> {
+				if (screen != null) {
+					player.closeContainer();
+				}
+				tries = 0;
+				enter(Phase.CRAFT_COMMAND, jitter(500, 900));
 			}
 			case CRAFT_COMMAND -> {
 				if (screen != null) {
