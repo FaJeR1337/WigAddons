@@ -110,8 +110,11 @@ public final class RitualSack {
 			Chat.info("Open the sack once (right click it) and run this again to see what it holds.");
 			return 1;
 		}
-		for (Map.Entry<String, Double> entry : stored.entrySet()) {
-			Chat.info(entry.getKey() + ": " + String.format("%,.0f", entry.getValue()) + " stored, room for " + String.format("%,.0f", room(entry.getKey(), capacity)));
+		for (RitualAltar.Dragon dragon : RitualAltar.DRAGONS) {
+			Double have = stored.get(dragon.fragmentId());
+			if (have != null) {
+				Chat.info(dragon.name() + ": " + String.format("%,.0f", have) + " stored, room for " + String.format("%,.0f", room(dragon.fragmentId(), capacity)));
+			}
 		}
 		Chat.info("Read " + (System.currentTimeMillis() - readAt) / 1000 + "s ago.");
 		return 1;
