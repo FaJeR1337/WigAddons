@@ -131,6 +131,36 @@ public final class RitualAltar {
 		};
 	}
 
+	private static final java.util.regex.Pattern STORED = java.util.regex.Pattern.compile("Stored:\\s*([\\d.,]+[kKmM]?)\\s*/\\s*([\\d.,]+[kKmM]?)");
+	private static final java.util.regex.Pattern CAPACITY = java.util.regex.Pattern.compile("Capacity:\\s*([\\d,]+) of each item");
+
+	/** A number as a sack writes it: "16", "1,234", "6.7k", "1.2M". */
+	public static double parseAmount(String text) {
+		String t = text.trim().replace(",", "");
+		double scale = 1;
+		char last = t.charAt(t.length() - 1);
+		if (last == 'k' || last == 'K') {
+			scale = 1_000;
+			t = t.substring(0, t.length() - 1);
+		} else if (last == 'm' || last == 'M') {
+			scale = 1_000_000;
+			t = t.substring(0, t.length() - 1);
+		}
+		return Double.parseDouble(t) * scale;
+	}
+
+	/** How much of an item a sack's line "Stored: 16/6.7k" says is in it, or -1. */
+	public static double storedIn(String line) {
+		java.util.regex.Matcher m = STORED.matcher(line);
+		return m.find() ? parseAmount(m.group(1)) : -1;
+	}
+
+	/** What a sack's line "Capacity: 6,720 of each item" says each item may reach, or -1. */
+	public static int capacityIn(String line) {
+		java.util.regex.Matcher m = CAPACITY.matcher(line);
+		return m.find() ? Integer.parseInt(m.group(1).replace(",", "")) : -1;
+	}
+
 	/** The area in a tab list line like "Area: Void Slate" (colour codes and a symbol before the name left out), or null for any other line. */
 	public static String areaFromTab(String line) {
 		if (line == null) {

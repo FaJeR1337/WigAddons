@@ -20,6 +20,7 @@ public class WigAddonsClient implements ClientModInitializer {
 		TabNameColor.register();
 		RitualSession.register();
 		BazaarOrders.register();
+		RitualSack.register();
 
 		// at the end of the tick, after the game has stored the previous rotation, so the camera blends between the two
 		ClientTickEvents.END_CLIENT_TICK.register(Runner::tick);

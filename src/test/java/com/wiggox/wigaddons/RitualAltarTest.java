@@ -149,4 +149,15 @@ class RitualAltarTest {
 		assertEquals(RitualAltar.RESIDUE, RitualAltar.productOf("Ritual Residue"));
 		assertNull(RitualAltar.productOf("Something Else"));
 	}
+
+	@Test
+	void sackLinesAreRead() {
+		assertEquals(6700, RitualAltar.parseAmount("6.7k"), 1e-9);
+		assertEquals(1234, RitualAltar.parseAmount("1,234"), 1e-9);
+		assertEquals(1_200_000, RitualAltar.parseAmount("1.2M"), 1e-9);
+		assertEquals(16, RitualAltar.storedIn("Stored: 16/6.7k"), 1e-9);
+		assertEquals(-1, RitualAltar.storedIn("Right-Click for stack!"), 1e-9);
+		assertEquals(6720, RitualAltar.capacityIn("Capacity: 6,720 of each item"));
+		assertEquals(-1, RitualAltar.capacityIn("Multiple sacks sum their capacity!"));
+	}
 }

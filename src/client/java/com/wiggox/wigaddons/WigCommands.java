@@ -147,7 +147,8 @@ public final class WigCommands {
 					HeadScanner.reportNearestRaw(net.minecraft.client.Minecraft.getInstance());
 					return 1;
 				})))
-			.then(ClientCommands.literal("ritual").executes(c -> RitualReport.run()))
+			.then(ClientCommands.literal("ritual").executes(c -> RitualReport.run())
+				.then(ClientCommands.literal("sack").executes(c -> RitualSack.print())))
 			.then(ClientCommands.literal("stop").executes(c -> stop()))
 			.then(ClientCommands.literal("waypoints").executes(c -> toggleWaypoints()))
 			.then(ClientCommands.literal("debug").executes(c -> toggleDebug())
