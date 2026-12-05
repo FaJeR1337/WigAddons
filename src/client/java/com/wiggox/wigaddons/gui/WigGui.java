@@ -390,6 +390,16 @@ public final class WigGui {
 			() -> config.ritualMaxOrderSize, v -> config.ritualMaxOrderSize = (int) Math.round(v), 0, 71_680);
 		followNumber(b, "minprofit", "Minimum profit", "A dragon is only worth it when one sacrifice earns at least this many coins; the calculator greys out the ones that fall short.",
 			() -> config.ritualMinProfit, v -> config.ritualMinProfit = v, 0, 1_000_000_000);
+		b.toggle("craft", "Craft boots", "When the sacrifice loop runs out of boots, crafts another pair with /viewrecipe and its Supercraft button (the fragments come from your inventory and sacks).",
+			() -> config.ritualCraft, v -> {
+				config.ritualCraft = v;
+				WigState.saveConfig();
+			});
+		b.text("dragon", "Dragon to craft", "Which dragon's boots to craft: Holy, Young, Old, Strong, Wise, Unstable, Protector or Superior.",
+			() -> config.ritualDragon, v -> {
+				config.ritualDragon = v == null || v.isBlank() ? "Holy" : v.trim();
+				WigState.saveConfig();
+			});
 		b.toggle("recycle", "Recycle fragments gained", "The fragments a sacrifice gives go into the next boots: they are left out of the profit, and that many fewer are bought.",
 			() -> config.ritualRecycle, v -> {
 				config.ritualRecycle = v;

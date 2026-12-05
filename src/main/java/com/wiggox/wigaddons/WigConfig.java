@@ -108,6 +108,9 @@ public final class WigConfig {
 	public double ritualTaxPercent = 1.25;
 	/** The most fragments one buy order may be for (the Bazaar allows up to 71,680 of an item); 0 is as many as the dragon sack has room for. */
 	public int ritualMaxOrderSize = 640;
+	/** The sacrifice loop crafts more boots (/viewrecipe, then the Supercraft button) when it runs out of them, of the dragon named next. */
+	public boolean ritualCraft = false;
+	public String ritualDragon = "Holy";
 	/** A dragon is only worth it when a sacrifice earns at least this many coins. */
 	public double ritualMinProfit = 0;
 	/** The fragments a sacrifice gives go into the next boots, and are left out of the profit. */

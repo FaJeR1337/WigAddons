@@ -28,7 +28,7 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class RitualSacrifice {
 	private enum Phase {
-		SELECT, AIM, OPENING, CLICK_BUTTON, RESULT, COOLDOWN
+		SELECT, AIM, OPENING, CLICK_BUTTON, RESULT, COOLDOWN, CRAFT_COMMAND, CRAFT_WAIT, CRAFT_CLICK, CRAFT_RESULT
 	}
 
 	private static final double REACH = 4.5;
@@ -90,7 +90,7 @@ public final class RitualSacrifice {
 			Chat.error("No purple glass block (the altar) within " + SEARCH + " blocks. Stand next to the altar.");
 			return 0;
 		}
-		if (bootsSlot(player) < 0 && inventoryBootsSlot(player) < 0) {
+		if (bootsSlot(player) < 0 && inventoryBootsSlot(player) < 0 && !(WigState.config.ritualCraft && craftDragon() != null)) {
 			Chat.error("There are no dragon boots in your inventory.");
 			return 0;
 		}
@@ -200,6 +200,17 @@ public final class RitualSacrifice {
 		return best;
 	}
 
+	/** The dragon the settings name for crafting, or null. */
+	private static RitualAltar.Dragon craftDragon() {
+		String name = WigState.config.ritualDragon == null ? "" : WigState.config.ritualDragon.trim();
+		for (RitualAltar.Dragon dragon : RitualAltar.DRAGONS) {
+			if (dragon.name().equalsIgnoreCase(name)) {
+				return dragon;
+			}
+		}
+		return null;
+	}
+
 	private static boolean isSacrificeMenu(Screen screen) {
 		return screen instanceof AbstractContainerScreen<?> && screen.getTitle().getString().contains("Draconic Sacrifice");
 	}
@@ -250,7 +261,15 @@ public final class RitualSacrifice {
 				if (slot < 0) {
 					int from = inventoryBootsSlot(player);
 					if (from < 0) {
-						stop("no dragon boots left");
+						if (!WigState.config.ritualCraft || craftDragon() == null) {
+							stop("no dragon boots left");
+							return;
+						}
+						if (inventoryOpen) {
+							player.closeContainer();
+						}
+						tries = 0;
+						enter(Phase.CRAFT_COMMAND, jitter(300, 600));
 						return;
 					}
 					// moving things takes the inventory being open, like for a player: open it, wait a moment, then move
@@ -362,6 +381,77 @@ public final class RitualSacrifice {
 				}
 			}
 			case COOLDOWN -> enter(Phase.SELECT, 0);
+			case CRAFT_COMMAND -> {
+				if (screen != null) {
+					player.closeContainer();
+					enter(Phase.CRAFT_COMMAND, jitter(250, 450));
+					return;
+				}
+				RitualAltar.Dragon dragon = craftDragon();
+				if (dragon == null) {
+					stop("the dragon to craft is not one of the dragons");
+					return;
+				}
+				player.connection.sendCommand("viewrecipe " + dragon.name().toUpperCase() + "_DRAGON_BOOTS");
+				enter(Phase.CRAFT_WAIT, 0);
+			}
+			case CRAFT_WAIT -> {
+				RitualAltar.Dragon dragon = craftDragon();
+				if (dragon != null && screen instanceof AbstractContainerScreen<?> && screen.getTitle().getString().equals(dragon.name() + " Dragon Boots")) {
+					enter(Phase.CRAFT_CLICK, jitter(250, 450));
+				} else if (now - phaseAt > TIMEOUT_MS) {
+					if (++tries > 3) {
+						stop("the recipe did not open");
+					} else {
+						enter(Phase.CRAFT_COMMAND, jitter(400, 800));
+					}
+				}
+			}
+			case CRAFT_CLICK -> {
+				if (!(screen instanceof AbstractContainerScreen<?> menu)) {
+					enter(Phase.CRAFT_COMMAND, jitter(300, 600));
+					return;
+				}
+				int button = -1;
+				for (Slot slot : menu.getMenu().slots) {
+					ItemStack stack = slot.getItem();
+					if (stack.isEmpty()) {
+						continue;
+					}
+					List<String> lines = lore(stack);
+					if (lines.stream().anyMatch(line -> line.contains("Click to craft"))) {
+						for (String line : lines) {
+							// "128/40 Holy Dragon Fragment": the ingredient line says what there is and what it takes
+							java.util.regex.Matcher m = java.util.regex.Pattern.compile("([\\d,]+)/([\\d,]+)").matcher(line);
+							if (line.contains("Fragment") && m.find()
+								&& Integer.parseInt(m.group(1).replace(",", "")) < Integer.parseInt(m.group(2).replace(",", ""))) {
+								stop("there are not enough fragments for another pair (" + m.group(1) + "/" + m.group(2) + ")");
+								return;
+							}
+						}
+						button = slot.index;
+						break;
+					}
+				}
+				if (button < 0) {
+					stop("no craft button in the recipe");
+					return;
+				}
+				bootsBefore = bootsCount(player);
+				mc.gameMode.handleContainerInput(menu.getMenu().containerId, button, 0, ContainerInput.PICKUP, player);
+				enter(Phase.CRAFT_RESULT, 0);
+			}
+			case CRAFT_RESULT -> {
+				if (bootsCount(player) > bootsBefore) {
+					if (screen != null) {
+						player.closeContainer();
+					}
+					tries = 0;
+					enter(Phase.SELECT, jitter(300, 600));
+				} else if (now - phaseAt > RESULT_TIMEOUT_MS) {
+					stop("the boots did not arrive after crafting");
+				}
+			}
 		}
 	}
 }
