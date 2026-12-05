@@ -28,7 +28,7 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class RitualSacrifice {
 	private enum Phase {
-		SELECT, AIM, OPENING, CLICK_BUTTON, RESULT, COOLDOWN, CRAFT_COMMAND, CRAFT_WAIT, CRAFT_CLICK, CRAFT_RESULT
+		SELECT, AIM, OPENING, CLICK_BUTTON, RESULT, COOLDOWN, CRAFT_COMMAND, CRAFT_WAIT, CRAFT_CLICK, CRAFT_RESULT, CLAIM_COMMAND, CLAIM_WAIT_BZ, CLAIM_WAIT_ORDERS, CLAIM_RUN
 	}
 
 	private static final double REACH = 4.5;
@@ -49,6 +49,14 @@ public final class RitualSacrifice {
 	private static int bootsBefore;
 	private static int lastBootsSlot = -1;
 	private static int openTries;
+	private static long claimedAt;
+	private static long shortSince;
+	private static boolean armed;
+	private static long noneSince;
+	private static int lastClaimSlot = -1;
+	private static long lastClaimAt;
+	/** How long the loop waits for orders to fill, claiming every minute, before it gives up. */
+	private static final long WAIT_FOR_ORDERS_MS = 20 * 60_000L;
 
 	private RitualSacrifice() {
 	}
@@ -97,6 +105,8 @@ public final class RitualSacrifice {
 		active = true;
 		done = 0;
 		tries = 0;
+		shortSince = 0;
+		claimedAt = 0;
 		startPos = player.position();
 		enter(Phase.SELECT, 0);
 		Chat.info("Sacrificing the dragon boots in your hotbar. /wig ritual sacrifice or /wig stop ends it.");
@@ -198,6 +208,31 @@ public final class RitualSacrifice {
 			}
 		}
 		return best;
+	}
+
+	/** Out of fragments: claim the filled orders (and wait for more to fill) when the settings say so, else stop. */
+	private static void outOfFragments(LocalPlayer player, Minecraft mc, String have) {
+		long now = System.currentTimeMillis();
+		if (!WigState.config.ritualClaim) {
+			stop("there are not enough fragments for another pair" + have);
+			return;
+		}
+		if (shortSince == 0) {
+			shortSince = now;
+		}
+		if (now - shortSince > WAIT_FOR_ORDERS_MS) {
+			stop("the orders did not fill with enough fragments in " + WAIT_FOR_ORDERS_MS / 60_000 + " minutes");
+			return;
+		}
+		if (Compat.screen(mc) != null) {
+			player.closeContainer();
+		}
+		// the orders are claimed at most once a minute
+		long wait = Math.max(0, claimedAt + 60_000 - now);
+		if (wait > 0) {
+			Chat.info("Waiting for orders to fill, claiming again in " + (wait / 1000) + " seconds.");
+		}
+		enter(Phase.CLAIM_COMMAND, wait + jitter(400, 800));
 	}
 
 	/** The dragon the settings name for crafting, or null. */
@@ -381,6 +416,80 @@ public final class RitualSacrifice {
 				}
 			}
 			case COOLDOWN -> enter(Phase.SELECT, 0);
+			case CLAIM_COMMAND -> {
+				if (screen != null) {
+					player.closeContainer();
+					enter(Phase.CLAIM_COMMAND, jitter(250, 450));
+					return;
+				}
+				claimedAt = now;
+				armed = false;
+				player.connection.sendCommand("bz");
+				enter(Phase.CLAIM_WAIT_BZ, 0);
+			}
+			case CLAIM_WAIT_BZ -> {
+				if (screen instanceof AbstractContainerScreen<?> menu && screen.getTitle().getString().contains("Bazaar") && !RitualClaim.isOrdersMenu(screen)) {
+					if (!armed) {
+						armed = true;
+						waitUntil = now + jitter(300, 600);
+						return;
+					}
+					for (Slot slot : menu.getMenu().slots) {
+						if (!slot.getItem().isEmpty() && slot.getItem().getHoverName().getString().contains("Manage Orders")) {
+							mc.gameMode.handleContainerInput(menu.getMenu().containerId, slot.index, 0, ContainerInput.PICKUP, player);
+							enter(Phase.CLAIM_WAIT_ORDERS, 0);
+							return;
+						}
+					}
+					StringBuilder names = new StringBuilder();
+					for (Slot slot : menu.getMenu().slots) {
+						if (!slot.getItem().isEmpty() && slot.index < menu.getMenu().slots.size() - 36) {
+							names.append(names.length() > 0 ? ", " : "").append(slot.getItem().getHoverName().getString());
+						}
+					}
+					stop("no Manage Orders button in the Bazaar menu; it has: " + names);
+				} else if (now - phaseAt > TIMEOUT_MS) {
+					if (++tries > 3) {
+						stop("the Bazaar menu did not open");
+					} else {
+						enter(Phase.CLAIM_COMMAND, jitter(500, 900));
+					}
+				}
+			}
+			case CLAIM_WAIT_ORDERS -> {
+				if (RitualClaim.isOrdersMenu(screen)) {
+					noneSince = 0;
+					lastClaimSlot = -1;
+					enter(Phase.CLAIM_RUN, jitter(500, 800));
+				} else if (now - phaseAt > TIMEOUT_MS) {
+					stop("the orders menu did not open");
+				}
+			}
+			case CLAIM_RUN -> {
+				if (!RitualClaim.isOrdersMenu(screen)) {
+					stop("the orders menu closed");
+					return;
+				}
+				AbstractContainerScreen<?> menu = (AbstractContainerScreen<?>) screen;
+				int slot = RitualClaim.claimable(menu);
+				if (slot >= 0) {
+					noneSince = 0;
+					if (slot == lastClaimSlot && now - lastClaimAt < 2000) {
+						waitUntil = now + 300;
+						return;
+					}
+					mc.gameMode.handleContainerInput(menu.getMenu().containerId, slot, 0, ContainerInput.PICKUP, player);
+					lastClaimSlot = slot;
+					lastClaimAt = now;
+					waitUntil = now + jitter(450, 800);
+				} else if (noneSince == 0) {
+					noneSince = now;
+				} else if (now - noneSince > 1500) {
+					player.closeContainer();
+					tries = 0;
+					enter(Phase.CRAFT_COMMAND, jitter(500, 900));
+				}
+			}
 			case CRAFT_COMMAND -> {
 				if (screen != null) {
 					player.closeContainer();
@@ -422,7 +531,7 @@ public final class RitualSacrifice {
 					// with the ingredients missing the button says so, and has no "Click to craft"
 					if (lines.stream().anyMatch(line -> line.contains("Missing ingredients"))) {
 						String have = lines.stream().filter(line -> line.contains("Fragment") && line.contains("/")).findFirst().orElse("").replaceAll("[^\\d/,]", " ").trim();
-						stop("there are not enough fragments for another pair" + (have.isEmpty() ? "" : " (" + have.split("\\s+")[0] + ")"));
+						outOfFragments(player, mc, have.isEmpty() ? "" : " (" + have.split("\\s+")[0] + ")");
 						return;
 					}
 					if (lines.stream().anyMatch(line -> line.contains("Click to craft"))) {
@@ -431,7 +540,7 @@ public final class RitualSacrifice {
 							java.util.regex.Matcher m = java.util.regex.Pattern.compile("([\\d,]+)/([\\d,]+)").matcher(line);
 							if (line.contains("Fragment") && m.find()
 								&& Integer.parseInt(m.group(1).replace(",", "")) < Integer.parseInt(m.group(2).replace(",", ""))) {
-								stop("there are not enough fragments for another pair (" + m.group(1) + "/" + m.group(2) + ")");
+								outOfFragments(player, mc, " (" + m.group(1) + "/" + m.group(2) + ")");
 								return;
 							}
 						}
@@ -453,6 +562,7 @@ public final class RitualSacrifice {
 						player.closeContainer();
 					}
 					tries = 0;
+					shortSince = 0;
 					enter(Phase.SELECT, jitter(300, 600));
 				} else if (now - phaseAt > RESULT_TIMEOUT_MS) {
 					stop("the boots did not arrive after crafting");
