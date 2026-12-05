@@ -26,7 +26,8 @@ import net.minecraft.world.item.component.ItemLore;
 public final class BazaarOrders {
 	private static final long REFRESH_MS = 30_000;
 	private static final Pattern PRICE = Pattern.compile("Price per unit:\\s*([\\d,]+(?:\\.\\d+)?)");
-	private static final Pattern FILLED = Pattern.compile("Filled:\\s*([\\d,]+)/([\\d,]+)");
+	private static final Pattern FILLED = Pattern.compile("Filled:\\s*([\\d.,]+[kKmM]?)\\s*/\\s*([\\d.,]+[kKmM]?)");
+	private static final Pattern ORDER_AMOUNT = Pattern.compile("Order amount:\\s*([\\d,]+)x");
 	private static final int TITLE = 0xFFAA55FF;
 	private static final int GOLD = 0xFFFFAA00;
 	private static final int GREEN = 0xFF55FF55;
@@ -188,6 +189,7 @@ public final class BazaarOrders {
 		double price = Double.NaN;
 		int filled = -1;
 		int amount = -1;
+		int exact = -1;
 		for (String line : lore) {
 			Matcher m = PRICE.matcher(line);
 			if (m.find()) {
@@ -195,9 +197,17 @@ public final class BazaarOrders {
 			}
 			Matcher f = FILLED.matcher(line);
 			if (f.find()) {
-				filled = Integer.parseInt(f.group(1).replace(",", ""));
-				amount = Integer.parseInt(f.group(2).replace(",", ""));
+				filled = (int) Math.round(RitualAltar.parseAmount(f.group(1)));
+				amount = (int) Math.round(RitualAltar.parseAmount(f.group(2)));
 			}
+			// the order amount line is exact, where the filled line may round it ("20/1k")
+			Matcher a = ORDER_AMOUNT.matcher(line);
+			if (a.find()) {
+				exact = Integer.parseInt(a.group(1).replace(",", ""));
+			}
+		}
+		if (exact > 0) {
+			amount = exact;
 		}
 		if (!Double.isNaN(price)) {
 			String type = name.substring(0, name.length() - " Dragon Fragment".length()).trim();
@@ -235,7 +245,7 @@ public final class BazaarOrders {
 			// what the game itself lists wins over the Bazaar data, which lags
 			Double top = fresh ? Double.valueOf(seen.top()) : quote == null ? null : Double.valueOf(quote.instantSell());
 			String status = top == null ? "..." : (order.price() >= top - 1e-9 ? "HIGHEST" : "OUTBID") + (fresh ? "" : "*");
-			rows.add(new String[] {order.name(), String.format("%,.1f", order.price()), status, order.amount() < 0 ? "" : order.filled() + "/" + order.amount()});
+			rows.add(new String[] {order.name(), String.format("%,.1f", order.price()), status, order.amount() < 0 ? "" : String.format("%,d", order.filled()) + "/" + String.format("%,d", order.amount())});
 		}
 		int nameWidth = 0;
 		int priceWidth = 0;
