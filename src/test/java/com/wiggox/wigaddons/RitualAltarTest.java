@@ -140,6 +140,9 @@ class RitualAltarTest {
 		RitualAltar.Bonus bonus = RitualAltar.parseBonus("BONUS LOOT! You also received 20x Holy Dragon Fragment from your sacrifice!");
 		assertEquals(20, bonus.amount());
 		assertEquals("Holy Dragon Fragment", bonus.item());
+		RitualAltar.Bonus horn = RitualAltar.parseBonus("BONUS LOOT! You also received Dragon Horn from your sacrifice!");
+		assertEquals(1, horn.amount());
+		assertEquals("Dragon Horn", horn.item());
 		assertNull(RitualAltar.parseSacrificed("BONUS LOOT! You also received 20x Holy Dragon Fragment from your sacrifice!"));
 		assertNull(RitualAltar.parseBonus("hello"));
 		assertEquals("HOLY_FRAGMENT", RitualAltar.productOf("Holy Dragon Fragment"));

@@ -301,7 +301,7 @@ public final class RitualSession {
 		if (sacrificed == null && bonus == null) {
 			return;
 		}
-		// what the messages say is what is worth something: the essence, and each bonus item, at the Bazaar's prices now, less the fragments the boots took
+		// what the messages say is what is worth something: the essence, and each bonus item, at the Bazaar's prices now; what the fragments cost is not taken off
 		RitualPrices.fetch().thenAccept(prices -> {
 			RitualAltar.Settings settings = RitualReport.settings();
 			double profit = 0;
@@ -312,26 +312,31 @@ public final class RitualSession {
 				if (essence != null) {
 					profit += sacrificed.essence() * RitualAltar.sellPrice(essence, settings.sellOffers(), settings.taxPercent());
 				}
-				for (RitualAltar.Dragon dragon : RitualAltar.DRAGONS) {
-					RitualAltar.Quote fragment = prices.get(dragon.fragmentId());
-					if (sacrificed.item().equalsIgnoreCase(dragon.name() + " Dragon Boots") && fragment != null) {
-						profit -= RitualAltar.BOOTS_FRAGMENTS * RitualAltar.buyPrice(fragment, settings.buyOrders());
-					}
-				}
 			}
 			if (bonus != null) {
 				String product = RitualAltar.productOf(bonus.item());
 				RitualAltar.Quote quote = product == null ? null : prices.get(product);
 				if (quote != null) {
 					boolean fragment = bonus.item().endsWith(" Dragon Fragment");
-					// recycled, the fragments go into the next boots: they are worth what they would have cost to buy
-					profit += bonus.amount() * (fragment && settings.recycleFragments() ? RitualAltar.buyPrice(quote, settings.buyOrders())
-						: RitualAltar.sellPrice(quote, settings.sellOffers(), settings.taxPercent()));
+					// recycled, the fragments go into the next boots instead of being sold: they are not profit
+					if (!(fragment && settings.recycleFragments())) {
+						profit += bonus.amount() * RitualAltar.sellPrice(quote, settings.sellOffers(), settings.taxPercent());
+					}
 				}
 			}
 			int number = items;
 			double amount = profit;
-			Minecraft.getInstance().execute(() -> count("", number, amount));
+			Minecraft.getInstance().execute(() -> {
+				if (capturing) {
+					Chat.info("[counted] " + number + (number == 1 ? " sacrifice" : " sacrifices") + ", " + String.format("%+,.0f", amount) + " coins");
+				}
+				count("", number, amount);
+			});
+		}).exceptionally(error -> {
+			if (capturing) {
+				Minecraft.getInstance().execute(() -> Chat.error("[counted] nothing: " + RitualReport.rootMessage(error)));
+			}
+			return null;
 		});
 	}
 
