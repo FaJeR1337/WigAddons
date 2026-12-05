@@ -158,7 +158,7 @@ public final class RitualSession {
 		int width = Math.max(Math.max(font.width(title), font.width(items)),
 			Math.max(Math.max(font.width(session + sessionValue), font.width(totalLabel + totalValue)), font.width(upLabel + upValue + pausedText)));
 		for (Map.Entry<String, Integer> entry : gained.entrySet()) {
-			width = Math.max(width, font.width(" " + String.format("%,d", entry.getValue()) + "x " + entry.getKey()));
+			width = Math.max(width, font.width(" " + entry.getKey() + " x" + String.format("%,d", entry.getValue())));
 		}
 		int lineHeight = font.lineHeight + 2;
 		int extra = gained.size();
@@ -186,7 +186,7 @@ public final class RitualSession {
 		graphics.text(font, items, 0, lineHeight, GOLD, true);
 		int row = 2;
 		for (Map.Entry<String, Integer> entry : gained.entrySet()) {
-			graphics.text(font, " " + String.format("%,d", entry.getValue()) + "x " + entry.getKey(), 0, lineHeight * row++, GRAY, true);
+			graphics.text(font, " " + entry.getKey() + " x" + String.format("%,d", entry.getValue()), 0, lineHeight * row++, GRAY, true);
 		}
 		graphics.text(font, session, 0, lineHeight * (2 + extra), GOLD, true);
 		graphics.text(font, sessionValue, font.width(session), lineHeight * (2 + extra), GOLD, true);
