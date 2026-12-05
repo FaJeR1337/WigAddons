@@ -9,7 +9,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 class RitualAltarTest {
-	private static final RitualAltar.Settings PLAIN = new RitualAltar.Settings(0, 0, 0, 0, false, false, 0);
+	private static final RitualAltar.Settings PLAIN = new RitualAltar.Settings(0, 0, 0, 0, false, false, 0, false);
 
 	/** Every product at the same price both ways, so the results can be worked out by hand. */
 	private static RitualAltar.Quote flat(double price) {
@@ -85,10 +85,50 @@ class RitualAltarTest {
 
 	@Test
 	void thePetAndTheAttributesRaiseTheProfit() {
-		RitualAltar.Settings maxed = new RitualAltar.Settings(100, 10, 10, 10, false, false, 0);
+		RitualAltar.Settings maxed = new RitualAltar.Settings(100, 10, 10, 10, false, false, 0, false);
 		RitualAltar.Result plain = RitualAltar.calculate(RitualAltar.DRAGONS.get(0), PLAIN, id -> flat(1000));
 		RitualAltar.Result better = RitualAltar.calculate(RitualAltar.DRAGONS.get(0), maxed, id -> flat(1000));
 		assertTrue(better.profit() > plain.profit());
 		assertEquals(plain.cost(), better.cost(), 1e-6);
+	}
+
+	@Test
+	void recyclingTheFragmentsBuysFewerAndLeavesThemOutOfTheProfit() {
+		RitualAltar.Settings recycle = new RitualAltar.Settings(100, 0, 0, 0, false, false, 0, true);
+		RitualAltar.Result r = RitualAltar.calculate(RitualAltar.DRAGONS.get(0), recycle, id -> flat(1000));
+		double gained = 0.55 * 0.8193 * 17.5;
+		assertEquals(gained, r.fragmentsRecycled(), 1e-9);
+		assertEquals(40 - gained, r.fragmentsBought(), 1e-9);
+		assertEquals((40 - gained) * 1000, r.cost(), 1e-6);
+		// the rest of the bonus items are still sold, the fragments are not
+		assertEquals(0.55 * (0.1084 + 0.0482 + 0.0241) * 1000, r.bonusValue(), 1e-6);
+		// at the same price in and out (no spread, no tax) recycling and selling the fragments come to the same profit
+		RitualAltar.Result sold = RitualAltar.calculate(RitualAltar.DRAGONS.get(0), new RitualAltar.Settings(100, 0, 0, 0, false, false, 0, false), id -> flat(1000));
+		assertEquals(sold.profit(), r.profit(), 1e-6);
+	}
+
+	@Test
+	void recyclingBeatsSellingWhenThereIsASpreadAndATax() {
+		RitualAltar.Quote spread = new RitualAltar.Quote(1200, 1000);
+		RitualAltar.Settings sell = new RitualAltar.Settings(100, 0, 0, 0, true, false, 1.25, false);
+		RitualAltar.Settings recycle = new RitualAltar.Settings(100, 0, 0, 0, true, false, 1.25, true);
+		assertTrue(RitualAltar.calculate(RitualAltar.DRAGONS.get(0), recycle, id -> spread).profit() > RitualAltar.calculate(RitualAltar.DRAGONS.get(0), sell, id -> spread).profit());
+	}
+
+	@Test
+	void theAreaIsReadFromTheTabListLine() {
+		assertEquals("Void Slate", RitualAltar.areaFromTab("Area: Void Slate"));
+		assertEquals("Void Slate", RitualAltar.areaFromTab("\u00a7b\u00a7lArea: \u00a77\u23e3 Void Slate "));
+		assertNull(RitualAltar.areaFromTab("Server: mini117DJ"));
+		assertNull(RitualAltar.areaFromTab(null));
+	}
+
+	@Test
+	void theBootsOfADragonAreRecognisedByTheirItemId() {
+		assertEquals("Holy", RitualAltar.bootsOf("HOLY_DRAGON_BOOTS").name());
+		assertEquals("Young", RitualAltar.bootsOf("YOUNG_DRAGON_BOOTS").name());
+		assertNull(RitualAltar.bootsOf("HOLY_DRAGON_HELMET"));
+		assertNull(RitualAltar.bootsOf("ENDER_BOOTS"));
+		assertNull(RitualAltar.bootsOf(null));
 	}
 }

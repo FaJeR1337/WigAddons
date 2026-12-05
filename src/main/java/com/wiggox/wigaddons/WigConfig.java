@@ -106,6 +106,11 @@ public final class WigConfig {
 	public boolean ritualBuyOrders = true;
 	public boolean ritualSellOffers = false;
 	public double ritualTaxPercent = 1.25;
+	/** The fragments a sacrifice gives go into the next boots, and are left out of the profit. */
+	public boolean ritualRecycle = false;
+	/** Show the session profit on screen while in the ritual area; and the area's name as the tab list gives it. */
+	public boolean ritualSession = false;
+	public String ritualArea = "Void Slate";
 	public boolean autoclickerOn = false;
 	public int autoLeftCps = 10;
 	public int autoLeftKey = 0;

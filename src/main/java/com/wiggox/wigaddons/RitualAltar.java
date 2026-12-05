@@ -67,12 +67,15 @@ public final class RitualAltar {
 	 * @param buyOrders buy the fragments with buy orders (the highest order and 0.1) and not by instant buys
 	 * @param sellOffers sell what comes out with sell offers (the lowest offer less 0.1) and not by instant sells
 	 * @param taxPercent the Bazaar's tax on selling, as a percentage
+	 * @param recycleFragments the fragments a sacrifice gives are not profit: they are put into the next boots, so fewer have to
+	 *     be bought (an average of {@code bonusChance * 81.93% * 17.5} fewer for each pair of boots)
 	 */
-	public record Settings(int petLevel, int essenceOfDragons, int echoOfEssence, int echoOfEchoes, boolean buyOrders, boolean sellOffers, double taxPercent) {
+	public record Settings(int petLevel, int essenceOfDragons, int echoOfEssence, int echoOfEchoes, boolean buyOrders, boolean sellOffers, double taxPercent,
+		boolean recycleFragments) {
 	}
 
 	/** A dragon's result, in coins per pair of boots sacrificed. */
-	public record Result(Dragon dragon, double cost, double essenceValue, double bonusValue, double profit) {
+	public record Result(Dragon dragon, double cost, double essenceValue, double bonusValue, double profit, double fragmentsBought, double fragmentsRecycled) {
 		public double revenue() {
 			return essenceValue + bonusValue;
 		}
@@ -84,6 +87,32 @@ public final class RitualAltar {
 	}
 
 	private RitualAltar() {
+	}
+
+	/** The area in a tab list line like "Area: Void Slate" (colour codes and a symbol before the name left out), or null for any other line. */
+	public static String areaFromTab(String line) {
+		if (line == null) {
+			return null;
+		}
+		String plain = line.replaceAll("\u00a7.", "").trim();
+		if (!plain.regionMatches(true, 0, "Area:", 0, 5)) {
+			return null;
+		}
+		return plain.substring(5).replaceAll("^[^\\p{L}\\p{N}]+", "").trim();
+	}
+
+	/** Which dragon an item id like "HOLY_DRAGON_BOOTS" is the boots of, or null for any other item. */
+	public static Dragon bootsOf(String itemId) {
+		if (itemId == null || !itemId.endsWith("_DRAGON_BOOTS")) {
+			return null;
+		}
+		String prefix = itemId.substring(0, itemId.length() - "_DRAGON_BOOTS".length());
+		for (Dragon dragon : DRAGONS) {
+			if (dragon.name().equalsIgnoreCase(prefix)) {
+				return dragon;
+			}
+		}
+		return null;
 	}
 
 	/** The chance of a bonus roll: 45%, and 0.1% more for each level of a Mythic Endermite Pet. */
@@ -120,15 +149,20 @@ public final class RitualAltar {
 		if (fragment == null || essence == null || residue == null || eye == null || horn == null) {
 			return null;
 		}
-		double cost = BOOTS_FRAGMENTS * buyPrice(fragment, s.buyOrders());
+		double chance = bonusChance(s.petLevel());
+		double fragmentsGained = chance * FRAGMENTS_SHARE * FRAGMENTS_AVERAGE;
+		// recycled, the fragments gained go into the next boots: that many fewer are bought, and they are not sold
+		double recycled = s.recycleFragments() ? Math.min(BOOTS_FRAGMENTS, fragmentsGained) : 0;
+		double bought = BOOTS_FRAGMENTS - recycled;
+		double cost = bought * buyPrice(fragment, s.buyOrders());
 		double essenceValue = dragon.bootsEssence() * essenceMultiplier(s.essenceOfDragons(), s.echoOfEssence(), s.echoOfEchoes())
 			* sellPrice(essence, s.sellOffers(), s.taxPercent());
-		double perBonus = FRAGMENTS_SHARE * FRAGMENTS_AVERAGE * sellPrice(fragment, s.sellOffers(), s.taxPercent())
+		double perBonus = (s.recycleFragments() ? 0 : FRAGMENTS_SHARE * FRAGMENTS_AVERAGE * sellPrice(fragment, s.sellOffers(), s.taxPercent()))
 			+ RESIDUE_SHARE * sellPrice(residue, s.sellOffers(), s.taxPercent())
 			+ EYE_SHARE * sellPrice(eye, s.sellOffers(), s.taxPercent())
 			+ HORN_SHARE * sellPrice(horn, s.sellOffers(), s.taxPercent());
-		double bonusValue = bonusChance(s.petLevel()) * perBonus;
-		return new Result(dragon, cost, essenceValue, bonusValue, essenceValue + bonusValue - cost);
+		double bonusValue = chance * perBonus;
+		return new Result(dragon, cost, essenceValue, bonusValue, essenceValue + bonusValue - cost, bought, recycled);
 	}
 
 	/** Every dragon's result with the best profit first; dragons with a price missing are left out. */

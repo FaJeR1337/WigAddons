@@ -18,6 +18,7 @@ public class WigAddonsClient implements ClientModInitializer {
 		Experiments.register();
 		Autoclicker.register();
 		TabNameColor.register();
+		RitualSession.register();
 
 		// at the end of the tick, after the game has stored the previous rotation, so the camera blends between the two
 		ClientTickEvents.END_CLIENT_TICK.register(Runner::tick);

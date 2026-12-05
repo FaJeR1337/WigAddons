@@ -16,7 +16,7 @@ public final class RitualReport {
 	public static RitualAltar.Settings settings() {
 		WigConfig c = WigState.config;
 		return new RitualAltar.Settings(c.ritualPetLevel, c.ritualEssenceOfDragons, c.ritualEchoOfEssence, c.ritualEchoOfEchoes,
-			c.ritualBuyOrders, c.ritualSellOffers, c.ritualTaxPercent);
+			c.ritualBuyOrders, c.ritualSellOffers, c.ritualTaxPercent, c.ritualRecycle);
 	}
 
 	/** Gets the prices, and when they are in prints the table in the chat. */
@@ -48,7 +48,8 @@ public final class RitualReport {
 		RitualAltar.Settings s = settings();
 		List<RitualAltar.Result> results = RitualAltar.calculateAll(s, prices::get);
 		Chat.info("Ritual Altar, per pair of boots (" + RitualAltar.BOOTS_FRAGMENTS + " fragments): " + (s.buyOrders() ? "fragments from buy orders" : "fragments instant bought")
-			+ ", " + (s.sellOffers() ? "sold with sell offers" : "sold instantly") + ", " + s.taxPercent() + "% tax.", GRAY);
+			+ ", " + (s.sellOffers() ? "sold with sell offers" : "sold instantly") + ", " + s.taxPercent() + "% tax"
+			+ (s.recycleFragments() ? ", the fragments gained put into the next boots." : "."), GRAY);
 		Chat.info("Pet " + (s.petLevel() > 0 ? "Mythic Endermite " + s.petLevel() + " (" + String.format("%.1f", RitualAltar.bonusChance(s.petLevel()) * 100) + "% bonus roll)" : "none (45% bonus roll)")
 			+ ", Essence of Dragons " + s.essenceOfDragons() + ", Echo of Essence " + s.echoOfEssence() + ", Echo of Echoes " + s.echoOfEchoes()
 			+ " (essence x" + String.format("%.3f", RitualAltar.essenceMultiplier(s.essenceOfDragons(), s.echoOfEssence(), s.echoOfEchoes())) + ").", GRAY);
@@ -59,7 +60,7 @@ public final class RitualReport {
 		int place = 1;
 		for (RitualAltar.Result r : results) {
 			String line = "#" + place++ + " " + r.dragon().name() + ": " + (r.profit() >= 0 ? "+" : "") + coins(r.profit()) + " coins ("
-				+ String.format("%+.0f", r.returnOnCost() * 100) + "%)  cost " + coins(r.cost()) + ", essence " + coins(r.essenceValue()) + ", bonus items " + coins(r.bonusValue());
+				+ String.format("%+.0f", r.returnOnCost() * 100) + "%)  cost " + coins(r.cost()) + (s.recycleFragments() ? " (" + String.format("%.1f", r.fragmentsBought()) + " fragments bought)" : "") + ", essence " + coins(r.essenceValue()) + ", bonus items " + coins(r.bonusValue());
 			Chat.info(line, r.profit() >= 0 ? GREEN : RED);
 		}
 		RitualAltar.Result best = results.get(0);

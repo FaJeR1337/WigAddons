@@ -4,6 +4,7 @@ import com.wiggox.wigaddons.Chat;
 import com.wiggox.wigaddons.HudPositionScreen;
 import com.wiggox.wigaddons.ItemSearch;
 import com.wiggox.wigaddons.RitualReport;
+import com.wiggox.wigaddons.RitualSession;
 import com.wiggox.wigaddons.Route;
 import com.wiggox.wigaddons.Runner;
 import com.wiggox.wigaddons.Waypoint;
@@ -383,6 +384,23 @@ public final class WigGui {
 			});
 		followNumber(b, "tax", "Bazaar tax (%)", "What the Bazaar takes when you sell: 1.25% unless you have a lower one.",
 			() -> config.ritualTaxPercent, v -> config.ritualTaxPercent = v, 0, 100);
+		b.toggle("recycle", "Recycle fragments gained", "The fragments a sacrifice gives go into the next boots: they are left out of the profit, and that many fewer are bought.",
+			() -> config.ritualRecycle, v -> {
+				config.ritualRecycle = v;
+				WigState.saveConfig();
+				RitualSession.settingsChanged();
+			});
+		b.toggle("session", "Session profit", "While you are in the ritual area, shows what the boots you sacrifice have earned so far, worked out with the calculator's settings.",
+			() -> config.ritualSession, v -> {
+				config.ritualSession = v;
+				WigState.saveConfig();
+			});
+		b.text("area", "Ritual area", "The area the tab list's Area line says while you are at the altar.",
+			() -> config.ritualArea, v -> {
+				config.ritualArea = v == null || v.isBlank() ? "Void Slate" : v.trim();
+				WigState.saveConfig();
+			});
+		b.button("sessionreset", "Reset session", "Starts the session's profit again from nothing.", "Reset", RitualSession::reset);
 	}
 
 	private static void fillAutoclicker(DynCategory category) {
