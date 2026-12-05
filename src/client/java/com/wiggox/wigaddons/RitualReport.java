@@ -8,6 +8,7 @@ import net.minecraft.client.Minecraft;
 public final class RitualReport {
 	private static final int GREEN = 0x55FF55;
 	private static final int RED = 0xFF5555;
+	private static final int YELLOW = 0xFFFF55;
 	private static final int GRAY = 0xAAAAAA;
 
 	private RitualReport() {
@@ -60,7 +61,7 @@ public final class RitualReport {
 			double minimum = WigState.config.ritualMinProfit;
 			boolean worth = r.profit() > 0 && r.profit() >= minimum;
 			Chat.info(r.dragon().name() + ": " + coins(perFragment) + "/frag, " + (r.profit() >= 0 ? "+" : "") + coins(r.profit()) + " profit"
-				+ (r.profit() > 0 && !worth ? " (below the minimum " + coins(minimum) + ")" : ""), worth ? GREEN : r.profit() > 0 ? GRAY : RED);
+				+ (r.profit() > 0 && !worth ? " (below the minimum " + coins(minimum) + ")" : ""), worth ? GREEN : r.profit() > 0 ? YELLOW : RED);
 		}
 	}
 }
