@@ -26,6 +26,7 @@ import net.minecraft.world.item.component.ItemLore;
 public final class BazaarOrders {
 	private static final long REFRESH_MS = 30_000;
 	private static final Pattern PRICE = Pattern.compile("Price per unit:\\s*([\\d,]+(?:\\.\\d+)?)");
+	private static final Pattern FILLED = Pattern.compile("Filled:\\s*([\\d,]+)/([\\d,]+)");
 	private static final int TITLE = 0xFFAA55FF;
 	private static final int GOLD = 0xFFFFAA00;
 	private static final int GREEN = 0xFF55FF55;
@@ -33,7 +34,7 @@ public final class BazaarOrders {
 	private static final int GRAY = 0xFFAAAAAA;
 
 	/** One buy order of ours: what the fragment is called, and the price per unit it was placed at. */
-	record Order(String name, String productId, double price) {
+	record Order(String name, String productId, double price, int filled, int amount) {
 	}
 
 	private static Map<String, RitualAltar.Quote> prices;
@@ -184,12 +185,23 @@ public final class BazaarOrders {
 		if (!name.endsWith(" Dragon Fragment")) {
 			return null;
 		}
+		double price = Double.NaN;
+		int filled = -1;
+		int amount = -1;
 		for (String line : lore) {
 			Matcher m = PRICE.matcher(line);
 			if (m.find()) {
-				String type = name.substring(0, name.length() - " Dragon Fragment".length()).trim();
-				return new Order(type, type.toUpperCase().replace(' ', '_') + "_FRAGMENT", Double.parseDouble(m.group(1).replace(",", "")));
+				price = Double.parseDouble(m.group(1).replace(",", ""));
 			}
+			Matcher f = FILLED.matcher(line);
+			if (f.find()) {
+				filled = Integer.parseInt(f.group(1).replace(",", ""));
+				amount = Integer.parseInt(f.group(2).replace(",", ""));
+			}
+		}
+		if (!Double.isNaN(price)) {
+			String type = name.substring(0, name.length() - " Dragon Fragment".length()).trim();
+			return new Order(type, type.toUpperCase().replace(' ', '_') + "_FRAGMENT", price, filled, amount);
 		}
 		return null;
 	}
@@ -223,20 +235,22 @@ public final class BazaarOrders {
 			// what the game itself lists wins over the Bazaar data, which lags
 			Double top = fresh ? Double.valueOf(seen.top()) : quote == null ? null : Double.valueOf(quote.instantSell());
 			String status = top == null ? "..." : (order.price() >= top - 1e-9 ? "HIGHEST" : "OUTBID") + (fresh ? "" : "*");
-			rows.add(new String[] {order.name(), String.format("%,.1f", order.price()), status});
+			rows.add(new String[] {order.name(), String.format("%,.1f", order.price()), status, order.amount() < 0 ? "" : order.filled() + "/" + order.amount()});
 		}
 		int nameWidth = 0;
 		int priceWidth = 0;
 		int statusWidth = 0;
+		int filledWidth = 0;
 		for (String[] row : rows) {
 			nameWidth = Math.max(nameWidth, font.width(row[0]));
 			priceWidth = Math.max(priceWidth, font.width(row[1]));
 			statusWidth = Math.max(statusWidth, font.width(row[2]));
+			filledWidth = Math.max(filledWidth, font.width(row[3]));
 		}
 		long age = RitualPrices.ageSeconds();
 		String footer = rows.isEmpty() ? "No dragon fragment buy orders" : age >= 0 ? "Last updated: " + age + "s ago" : "Last updated: unknown";
 		int gap = 6;
-		int width = Math.max(font.width(title), Math.max(font.width(footer), nameWidth + gap + priceWidth + gap + statusWidth));
+		int width = Math.max(font.width(title), Math.max(font.width(footer), nameWidth + gap + priceWidth + gap + statusWidth + (filledWidth > 0 ? gap + filledWidth : 0)));
 		int lineHeight = font.lineHeight + 2;
 		int height = lineHeight * (1 + Math.max(1, rows.size() + (rows.isEmpty() ? 0 : 1)));
 		WigConfig config = WigState.config;
@@ -263,6 +277,7 @@ public final class BazaarOrders {
 			graphics.text(font, row[0], 0, y, GOLD, true);
 			graphics.text(font, row[1], nameWidth + gap, y, GOLD, true);
 			graphics.text(font, row[2], nameWidth + gap + priceWidth + gap, y, row[2].startsWith("HIGHEST") ? GREEN : row[2].startsWith("OUTBID") ? RED : GRAY, true);
+			graphics.text(font, row[3], nameWidth + gap + priceWidth + gap + statusWidth + gap, y, GOLD, true);
 			y += lineHeight;
 		}
 		if (!footer.isEmpty()) {
