@@ -38,7 +38,10 @@ public final class RitualSession {
 	private static final int GOLD = 0xFFFFAA00;
 	private static final int AQUA = 0xFF55FFFF;
 	private static final int RED = 0xFFFF5555;
+	private static final int GRAY = 0xFFAAAAAA;
 
+	/** What the sacrifices have given this session, by name, in the order it first came. */
+	private static final Map<String, Integer> gained = new java.util.LinkedHashMap<>();
 	private static int sacrificed;
 	private static long uptimeMs;
 	private static long lastSacrifice;
@@ -113,6 +116,7 @@ public final class RitualSession {
 	}
 
 	public static void reset() {
+		gained.clear();
 		sacrificed = 0;
 		total = 0;
 		uptimeMs = 0;
@@ -153,8 +157,12 @@ public final class RitualSession {
 		String pausedText = paused() ? " (Paused!)" : "";
 		int width = Math.max(Math.max(font.width(title), font.width(items)),
 			Math.max(Math.max(font.width(session + sessionValue), font.width(totalLabel + totalValue)), font.width(upLabel + upValue + pausedText)));
+		for (Map.Entry<String, Integer> entry : gained.entrySet()) {
+			width = Math.max(width, font.width(" " + String.format("%,d", entry.getValue()) + "x " + entry.getKey()));
+		}
 		int lineHeight = font.lineHeight + 2;
-		int height = lineHeight * 5;
+		int extra = gained.size();
+		int height = lineHeight * (5 + extra);
 		double scale = config.hudScale;
 		// the top left corner stays where it is put: the box only grows to the right and down (until it would leave the screen)
 		int left = (int) Math.round(Math.max(0, Math.min(config.ritualHudX * mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledWidth() - width * scale)));
@@ -176,14 +184,18 @@ public final class RitualSession {
 		graphics.pose().scale((float) scale, (float) scale);
 		graphics.text(font, title, 0, 0, TITLE, true);
 		graphics.text(font, items, 0, lineHeight, GOLD, true);
-		graphics.text(font, session, 0, lineHeight * 2, GOLD, true);
-		graphics.text(font, sessionValue, font.width(session), lineHeight * 2, GOLD, true);
-		graphics.text(font, totalLabel, 0, lineHeight * 3, GOLD, true);
-		graphics.text(font, totalValue, font.width(totalLabel), lineHeight * 3, GOLD, true);
-		graphics.text(font, upLabel, 0, lineHeight * 4, GOLD, true);
-		graphics.text(font, upValue, font.width(upLabel), lineHeight * 4, AQUA, true);
+		int row = 2;
+		for (Map.Entry<String, Integer> entry : gained.entrySet()) {
+			graphics.text(font, " " + String.format("%,d", entry.getValue()) + "x " + entry.getKey(), 0, lineHeight * row++, GRAY, true);
+		}
+		graphics.text(font, session, 0, lineHeight * (2 + extra), GOLD, true);
+		graphics.text(font, sessionValue, font.width(session), lineHeight * (2 + extra), GOLD, true);
+		graphics.text(font, totalLabel, 0, lineHeight * (3 + extra), GOLD, true);
+		graphics.text(font, totalValue, font.width(totalLabel), lineHeight * (3 + extra), GOLD, true);
+		graphics.text(font, upLabel, 0, lineHeight * (4 + extra), GOLD, true);
+		graphics.text(font, upValue, font.width(upLabel), lineHeight * (4 + extra), AQUA, true);
 		if (!pausedText.isEmpty()) {
-			graphics.text(font, pausedText, font.width(upLabel + upValue), lineHeight * 4, RED, true);
+			graphics.text(font, pausedText, font.width(upLabel + upValue), lineHeight * (4 + extra), RED, true);
 		}
 		graphics.pose().popMatrix();
 	}
@@ -325,10 +337,20 @@ public final class RitualSession {
 				}
 			}
 			int number = items;
+			java.util.List<Object[]> got = new java.util.ArrayList<>();
+			if (sacrificed != null) {
+				got.add(new Object[] {"Dragon Essence", sacrificed.essence()});
+			}
+			if (bonus != null) {
+				got.add(new Object[] {bonus.item(), bonus.amount()});
+			}
 			double amount = profit;
 			Minecraft.getInstance().execute(() -> {
 				if (capturing) {
 					Chat.info("[counted] " + number + (number == 1 ? " sacrifice" : " sacrifices") + ", " + String.format("%+,.0f", amount) + " coins");
+				}
+				for (Object[] item : got) {
+					gained.merge((String) item[0], (Integer) item[1], Integer::sum);
 				}
 				count("", number, amount);
 			});
