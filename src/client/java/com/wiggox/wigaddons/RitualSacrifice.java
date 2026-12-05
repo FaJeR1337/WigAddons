@@ -419,6 +419,12 @@ public final class RitualSacrifice {
 						continue;
 					}
 					List<String> lines = lore(stack);
+					// with the ingredients missing the button says so, and has no "Click to craft"
+					if (lines.stream().anyMatch(line -> line.contains("Missing ingredients"))) {
+						String have = lines.stream().filter(line -> line.contains("Fragment") && line.contains("/")).findFirst().orElse("").replaceAll("[^\\d/,]", " ").trim();
+						stop("there are not enough fragments for another pair" + (have.isEmpty() ? "" : " (" + have.split("\\s+")[0] + ")"));
+						return;
+					}
 					if (lines.stream().anyMatch(line -> line.contains("Click to craft"))) {
 						for (String line : lines) {
 							// "128/40 Holy Dragon Fragment": the ingredient line says what there is and what it takes
