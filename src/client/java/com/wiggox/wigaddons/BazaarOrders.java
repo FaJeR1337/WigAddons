@@ -24,7 +24,7 @@ import net.minecraft.world.item.component.ItemLore;
  * buy order or has been outbid, by the Bazaar's own prices (fetched every so often while the menu is open).
  */
 public final class BazaarOrders {
-	private static final long REFRESH_MS = 15_000;
+	private static final long REFRESH_MS = 30_000;
 	private static final Pattern PRICE = Pattern.compile("Price per unit:\\s*([\\d,]+(?:\\.\\d+)?)");
 	private static final int TITLE = 0xFFAA55FF;
 	private static final int GOLD = 0xFFFFAA00;
@@ -70,8 +70,8 @@ public final class BazaarOrders {
 						return true;
 					}
 					Minecraft m = Minecraft.getInstance();
-					WigState.config.bazaarHudX = Math.max(0, Math.min(1, (event.x() - grabX) / Math.max(1, m.getWindow().getGuiScaledWidth() - boxWidth)));
-					WigState.config.bazaarHudY = Math.max(0, Math.min(1, (event.y() - grabY) / Math.max(1, m.getWindow().getGuiScaledHeight() - boxHeight)));
+					WigState.config.bazaarHudX = Math.max(0, Math.min(1, (event.x() - grabX) / Math.max(1, m.getWindow().getGuiScaledWidth())));
+					WigState.config.bazaarHudY = Math.max(0, Math.min(1, (event.y() - grabY) / Math.max(1, m.getWindow().getGuiScaledHeight())));
 					return false;
 				});
 				ScreenMouseEvents.allowMouseRelease(screen).register((s, event) -> {
@@ -234,15 +234,16 @@ public final class BazaarOrders {
 			statusWidth = Math.max(statusWidth, font.width(row[2]));
 		}
 		long age = RitualPrices.ageSeconds();
-		String footer = rows.isEmpty() ? "No dragon fragment buy orders" : (age >= 0 ? "API " + age + "s old; " : "") + "* open the product page to verify";
+		String footer = rows.isEmpty() ? "No dragon fragment buy orders" : age >= 0 ? "Last updated: " + age + "s ago" : "Last updated: unknown";
 		int gap = 6;
 		int width = Math.max(font.width(title), Math.max(font.width(footer), nameWidth + gap + priceWidth + gap + statusWidth));
 		int lineHeight = font.lineHeight + 2;
 		int height = lineHeight * (1 + Math.max(1, rows.size() + (rows.isEmpty() ? 0 : 1)));
 		WigConfig config = WigState.config;
 		double scale = config.hudScale;
-		int left = (int) Math.round(config.bazaarHudX * Math.max(0, mc.getWindow().getGuiScaledWidth() - width * scale));
-		int top = (int) Math.round(config.bazaarHudY * Math.max(0, mc.getWindow().getGuiScaledHeight() - height * scale));
+		// the top left corner stays where it is put: the box only grows to the right and down (until it would leave the screen)
+		int left = (int) Math.round(Math.max(0, Math.min(config.bazaarHudX * mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledWidth() - width * scale)));
+		int top = (int) Math.round(Math.max(0, Math.min(config.bazaarHudY * mc.getWindow().getGuiScaledHeight(), mc.getWindow().getGuiScaledHeight() - height * scale)));
 		boxLeft = left;
 		boxTop = top;
 		boxWidth = (int) Math.round(width * scale);

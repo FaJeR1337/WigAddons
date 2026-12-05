@@ -71,10 +71,8 @@ public final class RitualSession {
 				return true;
 			}
 			Minecraft mc = Minecraft.getInstance();
-			double freeX = Math.max(1, mc.getWindow().getGuiScaledWidth() - boxWidth);
-			double freeY = Math.max(1, mc.getWindow().getGuiScaledHeight() - boxHeight);
-			WigState.config.ritualHudX = Math.max(0, Math.min(1, (event.x() - grabX) / freeX));
-			WigState.config.ritualHudY = Math.max(0, Math.min(1, (event.y() - grabY) / freeY));
+			WigState.config.ritualHudX = Math.max(0, Math.min(1, (event.x() - grabX) / Math.max(1, mc.getWindow().getGuiScaledWidth())));
+			WigState.config.ritualHudY = Math.max(0, Math.min(1, (event.y() - grabY) / Math.max(1, mc.getWindow().getGuiScaledHeight())));
 			return false;
 		});
 		net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents.allowMouseRelease(screen).register((s, event) -> {
@@ -152,8 +150,9 @@ public final class RitualSession {
 		int lineHeight = font.lineHeight + 2;
 		int height = lineHeight * 5;
 		double scale = config.hudScale;
-		int left = (int) Math.round(config.ritualHudX * Math.max(0, mc.getWindow().getGuiScaledWidth() - width * scale));
-		int top = (int) Math.round(config.ritualHudY * Math.max(0, mc.getWindow().getGuiScaledHeight() - height * scale));
+		// the top left corner stays where it is put: the box only grows to the right and down (until it would leave the screen)
+		int left = (int) Math.round(Math.max(0, Math.min(config.ritualHudX * mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledWidth() - width * scale)));
+		int top = (int) Math.round(Math.max(0, Math.min(config.ritualHudY * mc.getWindow().getGuiScaledHeight(), mc.getWindow().getGuiScaledHeight() - height * scale)));
 		boxLeft = left;
 		boxTop = top;
 		boxWidth = (int) Math.round(width * scale);
