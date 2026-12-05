@@ -294,6 +294,10 @@ public final class RitualSession {
 	}
 
 	private static void onMessage(Component message) {
+		// the mod's own lines come back through here too: reading them would print them again, without end
+		if (message.getString().startsWith("[WigAddons]")) {
+			return;
+		}
 		if (capturing) {
 			String text = message.getString();
 			if (isSacrifice(text.replaceAll("\u00a7.", ""))) {
