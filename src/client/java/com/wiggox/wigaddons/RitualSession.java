@@ -43,8 +43,58 @@ public final class RitualSession {
 	private static long lastSacrifice;
 	private static long lastTick;
 
+	private static int boxLeft;
+	private static int boxTop;
+	private static int boxWidth;
+	private static int boxHeight;
+	private static boolean dragging;
+	private static double grabX;
+	private static double grabY;
+
+	private static boolean over(double x, double y) {
+		return x >= boxLeft - 2 && x <= boxLeft + boxWidth + 2 && y >= boxTop - 2 && y <= boxTop + boxHeight + 2;
+	}
+
+	/** In the inventory (or any container), the box can be picked up with the left mouse button and put down somewhere else. */
+	private static void hookScreen(net.minecraft.client.gui.screens.Screen screen) {
+		net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents.allowMouseClick(screen).register((s, event) -> {
+			if (WigState.config.ritualSession && inArea && event.button() == 0 && over(event.x(), event.y())) {
+				dragging = true;
+				grabX = event.x() - boxLeft;
+				grabY = event.y() - boxTop;
+				return false;
+			}
+			return true;
+		});
+		net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents.allowMouseDrag(screen).register((s, event, dx, dy) -> {
+			if (!dragging) {
+				return true;
+			}
+			Minecraft mc = Minecraft.getInstance();
+			double freeX = Math.max(1, mc.getWindow().getGuiScaledWidth() - boxWidth);
+			double freeY = Math.max(1, mc.getWindow().getGuiScaledHeight() - boxHeight);
+			WigState.config.ritualHudX = Math.max(0, Math.min(1, (event.x() - grabX) / freeX));
+			WigState.config.ritualHudY = Math.max(0, Math.min(1, (event.y() - grabY) / freeY));
+			return false;
+		});
+		net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents.allowMouseRelease(screen).register((s, event) -> {
+			if (!dragging) {
+				return true;
+			}
+			dragging = false;
+			WigState.saveConfig();
+			return false;
+		});
+	}
+
 	public static void register() {
 		ClientTickEvents.END_CLIENT_TICK.register(RitualSession::tick);
+		net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((mc, screen, width, height) -> {
+			if (screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) {
+				dragging = false;
+				hookScreen(screen);
+			}
+		});
 		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("wigaddons", "ritual_hud"), (graphics, tracker) -> {
 			Minecraft mc = Minecraft.getInstance();
 			if (!WigState.config.ritualSession || !inArea) {
@@ -102,8 +152,20 @@ public final class RitualSession {
 		int lineHeight = font.lineHeight + 2;
 		int height = lineHeight * 5;
 		double scale = config.hudScale;
-		int left = (int) Math.round(config.hudX * Math.max(0, mc.getWindow().getGuiScaledWidth() - width * scale));
-		int top = (int) Math.round(config.hudY * Math.max(0, mc.getWindow().getGuiScaledHeight() - height * scale));
+		int left = (int) Math.round(config.ritualHudX * Math.max(0, mc.getWindow().getGuiScaledWidth() - width * scale));
+		int top = (int) Math.round(config.ritualHudY * Math.max(0, mc.getWindow().getGuiScaledHeight() - height * scale));
+		boxLeft = left;
+		boxTop = top;
+		boxWidth = (int) Math.round(width * scale);
+		boxHeight = (int) Math.round(height * scale);
+		if (Compat.screen(mc) instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) {
+			// a thin frame while the inventory is open: this is the part that can be dragged
+			int frame = dragging ? 0xFFFFFFFF : 0x88FFFFFF;
+			graphics.fill(left - 2, top - 2, left + boxWidth + 2, top - 1, frame);
+			graphics.fill(left - 2, top + boxHeight + 1, left + boxWidth + 2, top + boxHeight + 2, frame);
+			graphics.fill(left - 2, top - 1, left - 1, top + boxHeight + 1, frame);
+			graphics.fill(left + boxWidth + 1, top - 1, left + boxWidth + 2, top + boxHeight + 1, frame);
+		}
 		graphics.pose().pushMatrix();
 		graphics.pose().translate(left, top);
 		graphics.pose().scale((float) scale, (float) scale);

@@ -112,6 +112,9 @@ public final class WigConfig {
 	public boolean ritualSession = false;
 	/** What the sacrifices have earned across every session. */
 	public double ritualTotalProfit = 0;
+	/** Where the tracker is on screen, 0..1 across the free space; dragged in the inventory. */
+	public double ritualHudX = 0.02;
+	public double ritualHudY = 0.55;
 	public boolean autoclickerOn = false;
 	public int autoLeftCps = 10;
 	public int autoLeftKey = 0;
@@ -312,6 +315,8 @@ public final class WigConfig {
 		if (!(macroWarningSeconds >= 0)) {
 			macroWarningSeconds = d.macroWarningSeconds;
 		}
+		ritualHudX = Math.max(0, Math.min(1, Double.isNaN(ritualHudX) ? d.ritualHudX : ritualHudX));
+		ritualHudY = Math.max(0, Math.min(1, Double.isNaN(ritualHudY) ? d.ritualHudY : ritualHudY));
 		hudX = Math.max(0, Math.min(1, Double.isNaN(hudX) ? d.hudX : hudX));
 		hudY = Math.max(0, Math.min(1, Double.isNaN(hudY) ? d.hudY : hudY));
 		hudScale = Double.isNaN(hudScale) ? d.hudScale : Math.max(0.5, Math.min(4.0, hudScale));
