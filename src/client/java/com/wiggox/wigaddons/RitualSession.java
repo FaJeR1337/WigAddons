@@ -368,9 +368,9 @@ public final class RitualSession {
 
 	private static void count(String name, int number, double profit) {
 		sacrificed += number;
-		total += profit * number;
+		total += profit;
 		lastSacrifice = System.currentTimeMillis();
-		WigState.config.ritualTotalProfit += profit * number;
+		WigState.config.ritualTotalProfit += profit;
 		WigState.saveConfig();
 	}
 
