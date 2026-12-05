@@ -48,6 +48,7 @@ public final class RitualSacrifice {
 	private static boolean sawSacrifice;
 	private static int bootsBefore;
 	private static int lastBootsSlot = -1;
+	private static int openTries;
 
 	private RitualSacrifice() {
 	}
@@ -254,6 +255,11 @@ public final class RitualSacrifice {
 					}
 					// moving things takes the inventory being open, like for a player: open it, wait a moment, then move
 					if (!inventoryOpen) {
+						if (++openTries > 3) {
+							stop("the inventory would not open");
+							return;
+						}
+						Chat.info("Opening the inventory to get dragon boots.");
 						Compat.setScreen(mc, new net.minecraft.client.gui.screens.inventory.InventoryScreen(player));
 						enter(Phase.SELECT, jitter(300, 550));
 						return;
@@ -262,6 +268,7 @@ public final class RitualSacrifice {
 					int target = hotbarTarget(player);
 					mc.gameMode.handleContainerInput(player.inventoryMenu.containerId, from, target, ContainerInput.SWAP, player);
 					lastBootsSlot = target;
+					openTries = 0;
 					enter(Phase.SELECT, jitter(200, 380));
 					return;
 				}
