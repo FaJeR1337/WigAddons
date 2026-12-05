@@ -53,7 +53,7 @@ public final class RitualReport {
 		}
 		for (RitualAltar.Result r : results) {
 			double perFragment = r.cost() / Math.max(1e-9, r.fragmentsBought());
-			Chat.info(r.dragon().name() + ": " + coins(perFragment) + "/fragment, " + (r.profit() >= 0 ? "+" : "") + coins(r.profit()) + " profit", r.profit() >= 0 ? GREEN : RED);
+			Chat.info(r.dragon().name() + ": " + coins(perFragment) + "/frag, " + (r.profit() >= 0 ? "+" : "") + coins(r.profit()) + " profit", r.profit() >= 0 ? GREEN : RED);
 		}
 	}
 }
