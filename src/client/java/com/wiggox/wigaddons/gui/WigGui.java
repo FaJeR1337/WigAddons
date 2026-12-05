@@ -386,6 +386,10 @@ public final class WigGui {
 			});
 		followNumber(b, "tax", "Bazaar tax (%)", "What the Bazaar takes when you sell: 1.25% unless you have a lower one.",
 			() -> config.ritualTaxPercent, v -> config.ritualTaxPercent = v, 0, 100);
+		followNumber(b, "maxorder", "Max order size", "The most fragments one buy order may be for (the Bazaar allows up to 71,680).",
+			() -> config.ritualMaxOrderSize, v -> config.ritualMaxOrderSize = (int) Math.round(v), 1, 71_680);
+		followNumber(b, "minprofit", "Minimum profit", "A dragon is only worth it when one sacrifice earns at least this many coins; the calculator greys out the ones that fall short.",
+			() -> config.ritualMinProfit, v -> config.ritualMinProfit = v, 0, 1_000_000_000);
 		b.toggle("recycle", "Recycle fragments gained", "The fragments a sacrifice gives go into the next boots: they are left out of the profit, and that many fewer are bought.",
 			() -> config.ritualRecycle, v -> {
 				config.ritualRecycle = v;

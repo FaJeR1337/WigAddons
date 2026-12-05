@@ -57,7 +57,10 @@ public final class RitualReport {
 		}
 		for (RitualAltar.Result r : results) {
 			double perFragment = r.cost() / Math.max(1e-9, r.fragmentsBought());
-			Chat.info(r.dragon().name() + ": " + coins(perFragment) + "/frag, " + (r.profit() >= 0 ? "+" : "") + coins(r.profit()) + " profit", r.profit() >= 0 ? GREEN : RED);
+			double minimum = WigState.config.ritualMinProfit;
+			boolean worth = r.profit() > 0 && r.profit() >= minimum;
+			Chat.info(r.dragon().name() + ": " + coins(perFragment) + "/frag, " + (r.profit() >= 0 ? "+" : "") + coins(r.profit()) + " profit"
+				+ (r.profit() > 0 && !worth ? " (below the minimum " + coins(minimum) + ")" : ""), worth ? GREEN : r.profit() > 0 ? GRAY : RED);
 		}
 	}
 }
