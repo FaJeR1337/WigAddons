@@ -25,6 +25,7 @@ public final class RitualSession {
 	private static long startedAt;
 	private static boolean inArea;
 	private static String heldBoots;
+	private static String lastBoots;
 	private static int heldCount;
 	private static long lastPriceTry;
 
@@ -87,6 +88,11 @@ public final class RitualSession {
 
 	public static void register() {
 		ClientTickEvents.END_CLIENT_TICK.register(RitualSession::tick);
+		net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+			if (!overlay) {
+				onMessage(message);
+			}
+		});
 		net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((mc, screen, width, height) -> {
 			if (screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) {
 				dragging = false;
@@ -252,36 +258,60 @@ public final class RitualSession {
 		ItemStack held = mc.player.getMainHandItem();
 		String id = bootsId(held);
 		int count = id == null ? 0 : held.getCount();
-		// the boots in the hand are gone, or one fewer: a sacrifice
-		if (heldBoots != null && Compat.screen(mc) == null) {
-			boolean sameBoots = heldBoots.equals(id);
-			if (!sameBoots || count < heldCount) {
-				record(heldBoots, 1);
-			}
+		// remembered for the sacrifice message, which does not always say which boots it was
+		if (id != null) {
+			lastBoots = id;
 		}
 		heldBoots = id;
 		heldCount = count;
 	}
 
-	private static void record(String id, int number) {
-		RitualAltar.Dragon dragon = RitualAltar.bootsOf(id);
+	/** The chat message a sacrifice at the altar prints: it has "SACRIFICE!" in it. */
+	static boolean isSacrifice(String plain) {
+		return plain != null && plain.contains("SACRIFICE!");
+	}
+
+	/** The dragon a sacrifice message names ("... Holy Dragon Boots ..."), or null. */
+	static RitualAltar.Dragon dragonIn(String plain) {
+		for (RitualAltar.Dragon dragon : RitualAltar.DRAGONS) {
+			if (plain.toLowerCase().contains(dragon.name().toLowerCase() + " dragon")) {
+				return dragon;
+			}
+		}
+		return null;
+	}
+
+	private static void onMessage(Component message) {
+		if (!WigState.config.ritualSession || !inArea) {
+			return;
+		}
+		String plain = message.getString().replaceAll("\u00a7.", "");
+		if (!isSacrifice(plain)) {
+			return;
+		}
+		RitualAltar.Dragon dragon = dragonIn(plain);
 		if (dragon == null) {
+			dragon = RitualAltar.bootsOf(lastBoots);
+		}
+		record(dragon);
+	}
+
+	/** One more sacrifice, worth what the calculator says that dragon's boots earn (nothing, when it is not known which boots). */
+	private static void record(RitualAltar.Dragon dragon) {
+		if (dragon == null) {
+			Minecraft.getInstance().execute(() -> count("?", 1, 0));
 			return;
 		}
 		Double profit = profits.get(dragon.name());
-		if (profit == null) {
-			long now = System.currentTimeMillis();
-			if (now - lastPriceTry > 5000) {
-				lastPriceTry = now;
-				RitualPrices.fetch().thenAccept(prices -> {
-					Double p = RitualAltar.calculate(dragon, RitualReport.settings(), prices::get).profit();
-					profits.put(dragon.name(), p);
-					count(dragon.name(), number, p);
-				});
-			}
+		if (profit != null) {
+			Minecraft.getInstance().execute(() -> count(dragon.name(), 1, profit));
 			return;
 		}
-		count(dragon.name(), number, profit);
+		RitualPrices.fetch().thenAccept(prices -> {
+			double p = RitualAltar.calculate(dragon, RitualReport.settings(), prices::get).profit();
+			profits.put(dragon.name(), p);
+			Minecraft.getInstance().execute(() -> count(dragon.name(), 1, p));
+		});
 	}
 
 	private static void count(String name, int number, double profit) {
