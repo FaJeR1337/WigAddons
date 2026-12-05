@@ -24,6 +24,11 @@ public final class Chat {
 		send(prefix().append(Component.literal(text).withColor(WHITE)));
 	}
 
+	/** A line in a colour of its own (the text after the tag). */
+	public static void info(String text, int color) {
+		send(prefix().append(Component.literal(text).withColor(color)));
+	}
+
 	public static void error(String text) {
 		send(prefix().append(Component.literal(text).withColor(RED)));
 	}

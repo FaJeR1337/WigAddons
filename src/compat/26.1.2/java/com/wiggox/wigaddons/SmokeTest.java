@@ -142,7 +142,8 @@ final class SmokeTest {
 			case 33 -> teleportHomeCheck(mc);
 			case 34 -> tabListCheck(mc);
 			case 35 -> symbolCheck(mc);
-			case 36 -> {
+			case 36 -> ritualCheck(mc);
+			case 37 -> {
 				log("done");
 				mc.stop();
 				phase = 99;
@@ -260,6 +261,24 @@ final class SmokeTest {
 		}
 		if (phaseTick == 20) {
 			photograph(mc, "symbol");
+			next();
+		}
+	}
+
+	/** /wig ritual: the profit table from the live Bazaar prices. */
+	private static void ritualCheck(Minecraft mc) {
+		if (phaseTick == 5) {
+			WigState.config.ritualPetLevel = 100;
+			WigState.config.ritualEssenceOfDragons = 10;
+			WigState.config.ritualEchoOfEssence = 10;
+			WigState.config.ritualEchoOfEchoes = 10;
+			command(mc, "wig ritual");
+		}
+		if (phaseTick == 120) {
+			WigState.config.ritualPetLevel = 0;
+			WigState.config.ritualEssenceOfDragons = 0;
+			WigState.config.ritualEchoOfEssence = 0;
+			WigState.config.ritualEchoOfEchoes = 0;
 			next();
 		}
 	}

@@ -98,6 +98,14 @@ public final class WigConfig {
 	public boolean tabLevelCustom = false;
 	public String tabLevelBracketColor = "#555555";
 	public String tabLevelColor = "#00AA00";
+	/** The Ritual Altar calculator: the Mythic Endermite Pet level (0 for none), the three attributes' levels, how things are bought and sold, and the Bazaar tax. */
+	public int ritualPetLevel = 0;
+	public int ritualEssenceOfDragons = 0;
+	public int ritualEchoOfEssence = 0;
+	public int ritualEchoOfEchoes = 0;
+	public boolean ritualBuyOrders = true;
+	public boolean ritualSellOffers = false;
+	public double ritualTaxPercent = 1.25;
 	public boolean autoclickerOn = false;
 	public int autoLeftCps = 10;
 	public int autoLeftKey = 0;
@@ -408,6 +416,13 @@ public final class WigConfig {
 			fishRecastMaxMs = d.fishRecastMaxMs;
 		}
 		experimentsSerums = Math.max(0, Math.min(3, experimentsSerums));
+		ritualPetLevel = Math.max(0, Math.min(100, ritualPetLevel));
+		ritualEssenceOfDragons = Math.max(0, Math.min(10, ritualEssenceOfDragons));
+		ritualEchoOfEssence = Math.max(0, Math.min(10, ritualEchoOfEssence));
+		ritualEchoOfEchoes = Math.max(0, Math.min(10, ritualEchoOfEchoes));
+		if (!(ritualTaxPercent >= 0 && ritualTaxPercent <= 100)) {
+			ritualTaxPercent = d.ritualTaxPercent;
+		}
 		autoLeftCps = Math.max(0, Math.min(20, autoLeftCps));
 		autoRightCps = Math.max(0, Math.min(20, autoRightCps));
 		fishSlugSeconds = Double.isNaN(fishSlugSeconds) ? d.fishSlugSeconds : Math.max(10.0, Math.min(20.0, fishSlugSeconds));

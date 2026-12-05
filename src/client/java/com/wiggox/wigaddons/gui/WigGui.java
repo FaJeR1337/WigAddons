@@ -3,6 +3,7 @@ package com.wiggox.wigaddons.gui;
 import com.wiggox.wigaddons.Chat;
 import com.wiggox.wigaddons.HudPositionScreen;
 import com.wiggox.wigaddons.ItemSearch;
+import com.wiggox.wigaddons.RitualReport;
 import com.wiggox.wigaddons.Route;
 import com.wiggox.wigaddons.Runner;
 import com.wiggox.wigaddons.Waypoint;
@@ -174,6 +175,7 @@ public final class WigGui {
 			new DynCategory("experimentation", "Exp. Table", "The Experimentation table."),
 			new DynCategory("tablist", "Custom colours", "Your own name and level in the player list, chat and over your head."),
 			new DynCategory("autoclicker", "Autoclicker", "Clicks for you while a key is held."),
+			new DynCategory("ritual", "Ritual Altar", "Buying dragon fragments, crafting boots and sacrificing them."),
 			new DynCategory("hud", "HUD", "The running route and its timer."),
 			new DynCategory("safety", "Safety", "Macro checks."));
 		fillAll();
@@ -205,6 +207,7 @@ public final class WigGui {
 				case "experimentation" -> fillExperimentation(category);
 				case "tablist" -> fillTabList(category);
 				case "autoclicker" -> fillAutoclicker(category);
+				case "ritual" -> fillRitual(category);
 				case "hud" -> fillHud(category);
 				case "safety" -> fillSafety(category);
 				default -> {
@@ -338,6 +341,48 @@ public final class WigGui {
 				com.wiggox.wigaddons.TabNameColor.reset();
 			});
 		b.endSection();
+	}
+
+	private static void fillRitual(DynCategory category) {
+		reset(category);
+		OptionBuilder b = new OptionBuilder(category, CONFIG);
+		WigConfig config = WigState.config;
+		b.button("calculate", "Profit calculator", "Works out, from live Bazaar prices, what buying each dragon's fragments, crafting its boots and sacrificing them at the Draconic Altar earns. Same as /wig ritual.", "Calculate", () -> {
+			com.wiggox.wigaddons.Compat.setScreen(Minecraft.getInstance(), null);
+			RitualReport.run();
+		});
+		b.slider("pet", "Mythic Endermite Pet level", "Its Sacrificer ability makes the bonus roll of a sacrifice 0.1% likelier a level, up to 10% at 100. 0 is no pet.",
+			0, 100, 1, () -> config.ritualPetLevel, v -> {
+				config.ritualPetLevel = (int) Math.round(v);
+				WigState.saveConfig();
+			});
+		b.slider("essencedragons", "Essence of Dragons", "The attribute's level: +1% Dragon Essence a level.",
+			0, 10, 1, () -> config.ritualEssenceOfDragons, v -> {
+				config.ritualEssenceOfDragons = (int) Math.round(v);
+				WigState.saveConfig();
+			});
+		b.slider("echoessence", "Echo of Essence", "The attribute's level: your Essence attributes are 2% stronger a level.",
+			0, 10, 1, () -> config.ritualEchoOfEssence, v -> {
+				config.ritualEchoOfEssence = (int) Math.round(v);
+				WigState.saveConfig();
+			});
+		b.slider("echoechoes", "Echo of Echoes", "The attribute's level: your Echo attributes are 5% stronger a level.",
+			0, 10, 1, () -> config.ritualEchoOfEchoes, v -> {
+				config.ritualEchoOfEchoes = (int) Math.round(v);
+				WigState.saveConfig();
+			});
+		b.toggle("buyorders", "Buy fragments with buy orders", "On: the fragments cost the highest buy order plus 0.1 each. Off: an instant buy's price.",
+			() -> config.ritualBuyOrders, v -> {
+				config.ritualBuyOrders = v;
+				WigState.saveConfig();
+			});
+		b.toggle("selloffers", "Sell with sell offers", "On: what a sacrifice gives is worth the lowest sell offer less 0.1. Off: an instant sell's price.",
+			() -> config.ritualSellOffers, v -> {
+				config.ritualSellOffers = v;
+				WigState.saveConfig();
+			});
+		followNumber(b, "tax", "Bazaar tax (%)", "What the Bazaar takes when you sell: 1.25% unless you have a lower one.",
+			() -> config.ritualTaxPercent, v -> config.ritualTaxPercent = v, 0, 100);
 	}
 
 	private static void fillAutoclicker(DynCategory category) {
