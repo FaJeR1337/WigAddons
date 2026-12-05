@@ -1,0 +1,289 @@
+package com.wiggox.wigaddons;
+
+import java.util.List;
+import java.util.concurrent.ThreadLocalRandom;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.component.ItemLore;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Sacrifices the dragon boots in the hotbar at the Draconic Altar, one pair after another: takes the boots in hand, looks at the altar's purple
+ * glass block and right clicks it, clicks the sacrifice button in the menu that opens, and waits for the "SACRIFICE!" message before the next.
+ */
+public final class RitualSacrifice {
+	private enum Phase {
+		SELECT, AIM, OPENING, CLICK_BUTTON, RESULT, COOLDOWN
+	}
+
+	private static final double REACH = 4.5;
+	private static final int SEARCH = 6;
+	private static final long TIMEOUT_MS = 3500;
+
+	private static boolean active;
+	private static Phase phase = Phase.SELECT;
+	private static long phaseAt;
+	private static long waitUntil;
+	private static BlockPos altar;
+	private static Vec3 startPos;
+	private static int tries;
+	private static int done;
+	private static boolean sawSacrifice;
+
+	private RitualSacrifice() {
+	}
+
+	public static void register() {
+		ClientTickEvents.END_CLIENT_TICK.register(RitualSacrifice::tick);
+		ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+			if (active && !overlay && RitualAltar.parseSacrificed(message.getString().replaceAll("§.", "")) != null) {
+				sawSacrifice = true;
+			}
+		});
+	}
+
+	public static boolean isActive() {
+		return active;
+	}
+
+	public static int toggle() {
+		if (active) {
+			stop("you turned it off");
+			return 1;
+		}
+		return start();
+	}
+
+	private static int start() {
+		Minecraft mc = Minecraft.getInstance();
+		LocalPlayer player = mc.player;
+		if (player == null || mc.level == null || mc.gameMode == null) {
+			Chat.error("Not in a world.");
+			return 0;
+		}
+		if (!RitualSession.inRitualArea(mc)) {
+			Chat.error("You are not in Void Slate.");
+			return 0;
+		}
+		altar = findAltar(mc, player);
+		if (altar == null) {
+			Chat.error("No purple glass block (the altar) within " + SEARCH + " blocks. Stand next to the altar.");
+			return 0;
+		}
+		if (bootsSlot(player) < 0) {
+			Chat.error("There are no dragon boots in your hotbar.");
+			return 0;
+		}
+		active = true;
+		done = 0;
+		tries = 0;
+		startPos = player.position();
+		enter(Phase.SELECT, 0);
+		Chat.info("Sacrificing the dragon boots in your hotbar. /wig ritual sacrifice or /wig stop ends it.");
+		return 1;
+	}
+
+	public static void stop(String reason) {
+		if (!active) {
+			return;
+		}
+		active = false;
+		Chat.info("Ritual sacrifice stopped (" + reason + "): " + done + (done == 1 ? " pair" : " pairs") + " sacrificed.");
+	}
+
+	private static void enter(Phase next, long delayMs) {
+		phase = next;
+		phaseAt = System.currentTimeMillis();
+		waitUntil = phaseAt + delayMs;
+	}
+
+	private static long jitter(int min, int max) {
+		return ThreadLocalRandom.current().nextInt(min, max + 1);
+	}
+
+	private static String id(ItemStack stack) {
+		CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+		return data == null ? "" : data.copyTag().getStringOr("id", "");
+	}
+
+	private static int bootsSlot(LocalPlayer player) {
+		for (int i = 0; i < 9; i++) {
+			ItemStack stack = player.getInventory().getItem(i);
+			if (!stack.isEmpty() && RitualAltar.bootsOf(id(stack)) != null) {
+				return i;
+			}
+		}
+		return -1;
+	}
+
+	private static BlockPos findAltar(Minecraft mc, LocalPlayer player) {
+		BlockPos origin = player.blockPosition();
+		BlockPos best = null;
+		double bestDistance = Double.MAX_VALUE;
+		for (int dx = -SEARCH; dx <= SEARCH; dx++) {
+			for (int dy = -SEARCH; dy <= SEARCH; dy++) {
+				for (int dz = -SEARCH; dz <= SEARCH; dz++) {
+					BlockPos pos = origin.offset(dx, dy, dz);
+					var key = BuiltInRegistries.BLOCK.getKey(mc.level.getBlockState(pos).getBlock());
+					if (key.getPath().equals("purple_stained_glass")) {
+						double distance = player.getEyePosition().distanceToSqr(Vec3.atCenterOf(pos));
+						if (distance < bestDistance) {
+							bestDistance = distance;
+							best = pos;
+						}
+					}
+				}
+			}
+		}
+		return best;
+	}
+
+	private static boolean isSacrificeMenu(Screen screen) {
+		return screen instanceof AbstractContainerScreen<?> && screen.getTitle().getString().contains("Draconic Sacrifice");
+	}
+
+	private static List<String> lore(ItemStack stack) {
+		ItemLore lore = stack.get(DataComponents.LORE);
+		return lore == null ? List.of() : lore.lines().stream().map(Component::getString).toList();
+	}
+
+	private static void tick(Minecraft mc) {
+		if (!active) {
+			return;
+		}
+		LocalPlayer player = mc.player;
+		if (player == null || mc.level == null || mc.gameMode == null) {
+			stop("you left the world");
+			return;
+		}
+		if (!RitualSession.inRitualArea(mc)) {
+			stop("you left Void Slate");
+			return;
+		}
+		if (player.position().distanceTo(startPos) > 2.5) {
+			stop("you were moved away from the altar");
+			return;
+		}
+		long now = System.currentTimeMillis();
+		if (now < waitUntil) {
+			return;
+		}
+		Screen screen = Compat.screen(mc);
+		switch (phase) {
+			case SELECT -> {
+				int slot = bootsSlot(player);
+				if (slot < 0) {
+					stop("no dragon boots left in your hotbar");
+					return;
+				}
+				if (screen != null && !isSacrificeMenu(screen)) {
+					if (now - phaseAt > TIMEOUT_MS) {
+						stop("a menu is open");
+					}
+					return;
+				}
+				if (player.getInventory().getSelectedSlot() != slot) {
+					player.getInventory().setSelectedSlot(slot);
+				}
+				enter(Phase.AIM, jitter(120, 260));
+			}
+			case AIM -> {
+				if (screen != null) {
+					if (isSacrificeMenu(screen)) {
+						enter(Phase.CLICK_BUTTON, jitter(150, 300));
+					}
+					return;
+				}
+				Vec3 eye = player.getEyePosition();
+				Vec3 target = Vec3.atCenterOf(altar);
+				if (eye.distanceTo(target) > REACH) {
+					stop("the altar is out of reach");
+					return;
+				}
+				double dx = target.x - eye.x;
+				double dy = target.y - eye.y;
+				double dz = target.z - eye.z;
+				double yaw = Math.toDegrees(Math.atan2(-dx, dz));
+				double pitch = -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)));
+				float newYaw = (float) RouteFollower.stepYaw(player.getYRot(), yaw, 22);
+				float newPitch = (float) RouteFollower.stepToward(player.getXRot(), pitch, 14);
+				player.setYRot(newYaw);
+				player.yRotO = newYaw;
+				player.setXRot(newPitch);
+				player.xRotO = newPitch;
+				if (Math.abs(RouteFollower.wrapDegrees(yaw - newYaw)) < 2 && Math.abs(pitch - newPitch) < 2) {
+					Direction face = Direction.getApproximateNearest(eye.x - target.x, eye.y - target.y, eye.z - target.z);
+					Vec3 hit = target.add(face.getStepX() * 0.5, face.getStepY() * 0.5, face.getStepZ() * 0.5);
+					mc.gameMode.useItemOn(player, InteractionHand.MAIN_HAND, new BlockHitResult(hit, face, altar, false));
+					player.swing(InteractionHand.MAIN_HAND);
+					enter(Phase.OPENING, jitter(80, 160));
+				} else if (now - phaseAt > TIMEOUT_MS * 2) {
+					stop("could not look at the altar");
+				}
+			}
+			case OPENING -> {
+				if (isSacrificeMenu(screen)) {
+					enter(Phase.CLICK_BUTTON, jitter(200, 350));
+				} else if (now - phaseAt > TIMEOUT_MS) {
+					if (++tries > 3) {
+						stop("the sacrifice menu did not open");
+					} else {
+						enter(Phase.AIM, jitter(300, 600));
+					}
+				}
+			}
+			case CLICK_BUTTON -> {
+				if (!isSacrificeMenu(screen)) {
+					enter(Phase.AIM, jitter(200, 400));
+					return;
+				}
+				AbstractContainerScreen<?> menu = (AbstractContainerScreen<?>) screen;
+				int button = -1;
+				for (Slot slot : menu.getMenu().slots) {
+					ItemStack stack = slot.getItem();
+					if (!stack.isEmpty() && lore(stack).stream().anyMatch(line -> line.contains("Click to sacrifice"))) {
+						button = slot.index;
+						break;
+					}
+				}
+				if (button < 0) {
+					if (now - phaseAt > TIMEOUT_MS) {
+						stop("no sacrifice button in the menu");
+					}
+					return;
+				}
+				sawSacrifice = false;
+				mc.gameMode.handleContainerInput(menu.getMenu().containerId, button, 0, ContainerInput.PICKUP, player);
+				enter(Phase.RESULT, 0);
+			}
+			case RESULT -> {
+				if (sawSacrifice) {
+					done++;
+					tries = 0;
+					if (screen != null) {
+						player.closeContainer();
+					}
+					enter(Phase.COOLDOWN, jitter(300, 600));
+				} else if (now - phaseAt > TIMEOUT_MS) {
+					stop("no SACRIFICE! message came");
+				}
+			}
+			case COOLDOWN -> enter(Phase.SELECT, 0);
+		}
+	}
+}

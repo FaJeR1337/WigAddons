@@ -111,6 +111,12 @@ public final class RitualSession {
 		});
 	}
 
+	/** Whether the scoreboard says the player is in the ritual area now (whatever the session tracker's setting is). */
+	public static boolean inRitualArea(Minecraft mc) {
+		String area = area(mc);
+		return area != null && area.equalsIgnoreCase(AREA);
+	}
+
 	public static boolean inArea() {
 		return inArea;
 	}

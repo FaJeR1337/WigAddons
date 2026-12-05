@@ -148,7 +148,8 @@ public final class WigCommands {
 					return 1;
 				})))
 			.then(ClientCommands.literal("ritual").executes(c -> RitualReport.run())
-				.then(ClientCommands.literal("sack").executes(c -> RitualSack.print())))
+				.then(ClientCommands.literal("sack").executes(c -> RitualSack.print()))
+				.then(ClientCommands.literal("sacrifice").executes(c -> RitualSacrifice.toggle())))
 			.then(ClientCommands.literal("stop").executes(c -> stop()))
 			.then(ClientCommands.literal("waypoints").executes(c -> toggleWaypoints()))
 			.then(ClientCommands.literal("debug").executes(c -> toggleDebug())
@@ -441,6 +442,10 @@ public final class WigCommands {
 	}
 
 	private static int stop() {
+		if (RitualSacrifice.isActive()) {
+			RitualSacrifice.stop("you used /wig stop");
+			return 1;
+		}
 		if (!Runner.isRunning()) {
 			Chat.error("Nothing is running.");
 			return 0;
