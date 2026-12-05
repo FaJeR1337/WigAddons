@@ -51,7 +51,7 @@ public final class BazaarOrders {
 
 	public static void register() {
 		ScreenEvents.AFTER_INIT.register((mc, screen, width, height) -> {
-			if (screen instanceof AbstractContainerScreen<?> && screen.getTitle().getString().contains("Bazaar")) {
+			if (screen instanceof AbstractContainerScreen<?> && isBazaar(screen.getTitle().getString())) {
 				dragging = false;
 				prices = null;
 				lastFetch = 0;
@@ -84,6 +84,64 @@ public final class BazaarOrders {
 				});
 			}
 		});
+	}
+
+	/** The Bazaar menus: "Your Bazaar Orders", and a product's page, called "Dragon Fragments ➜ Holy Dragon Fragment". */
+	static boolean isBazaar(String title) {
+		return title.contains("Bazaar") || title.contains("\u279c") || title.contains("Dragon Fragments");
+	}
+
+	/** The highest buy order the game itself lists, read from a product page's "Create Buy Order" item. */
+	record Verified(double top, long time) {
+	}
+
+	private static final Pattern TOP = Pattern.compile("([\\d,]+(?:\\.\\d+)?) coins each");
+	private static final java.util.Map<String, Verified> verified = new java.util.HashMap<>();
+	private static List<Order> known = new ArrayList<>();
+
+	/** The first of the "Top Orders:" under the lore of a "Create Buy Order" item, or NaN. */
+	static double topOrder(String itemName, List<String> lore) {
+		if (itemName == null || !itemName.contains("Create Buy Order")) {
+			return Double.NaN;
+		}
+		boolean inTop = false;
+		for (String line : lore) {
+			if (line.contains("Top Orders")) {
+				inTop = true;
+			} else if (inTop) {
+				Matcher m = TOP.matcher(line);
+				if (m.find()) {
+					return Double.parseDouble(m.group(1).replace(",", ""));
+				}
+			}
+		}
+		return Double.NaN;
+	}
+
+	/** The product a page is about: the lore's second grey line, "Holy Dragon Fragment", as a Bazaar id. */
+	static String productOf(List<String> lore) {
+		for (String line : lore) {
+			String t = line.trim();
+			if (t.endsWith(" Dragon Fragment")) {
+				return t.substring(0, t.length() - " Dragon Fragment".length()).trim().toUpperCase().replace(' ', '_') + "_FRAGMENT";
+			}
+		}
+		return null;
+	}
+
+	private static void readPage(AbstractContainerScreen<?> screen) {
+		for (Slot slot : screen.getMenu().slots) {
+			ItemStack stack = slot.getItem();
+			if (stack.isEmpty()) {
+				continue;
+			}
+			List<String> lore = lore(stack);
+			double top = topOrder(stack.getHoverName().getString(), lore);
+			String product = productOf(lore);
+			if (!Double.isNaN(top) && product != null) {
+				verified.put(product, new Verified(top, System.currentTimeMillis()));
+			}
+		}
 	}
 
 	private static boolean over(double x, double y) {
@@ -147,13 +205,24 @@ public final class BazaarOrders {
 			lastFetch = now;
 			RitualPrices.fetch().thenAccept(p -> prices = p);
 		}
-		List<Order> orders = orders(container);
+		readPage(container);
+		List<Order> found = orders(container);
+		if (!found.isEmpty()) {
+			known = found;
+		} else if (screen.getTitle().getString().contains("Orders")) {
+			known = new ArrayList<>();
+		}
+		List<Order> orders = known;
 		Font font = mc.font;
 		Component title = Component.literal("Bazaar Orders").withStyle(ChatFormatting.BOLD);
 		List<String[]> rows = new ArrayList<>();
 		for (Order order : orders) {
 			RitualAltar.Quote quote = prices == null ? null : prices.get(order.productId());
-			String status = quote == null ? "..." : order.price() >= quote.instantSell() - 1e-9 ? "HIGHEST" : "OUTBID";
+			Verified seen = verified.get(order.productId());
+			boolean fresh = seen != null && now - seen.time() < 60_000;
+			// what the game itself lists wins over the Bazaar data, which lags
+			Double top = fresh ? Double.valueOf(seen.top()) : quote == null ? null : Double.valueOf(quote.instantSell());
+			String status = top == null ? "..." : (order.price() >= top - 1e-9 ? "HIGHEST" : "OUTBID") + (fresh ? "" : "*");
 			rows.add(new String[] {order.name(), String.format("%,.1f", order.price()), status});
 		}
 		int nameWidth = 0;
@@ -165,7 +234,7 @@ public final class BazaarOrders {
 			statusWidth = Math.max(statusWidth, font.width(row[2]));
 		}
 		long age = RitualPrices.ageSeconds();
-		String footer = rows.isEmpty() ? "No dragon fragment buy orders" : age >= 0 ? "Prices " + age + "s old" : "";
+		String footer = rows.isEmpty() ? "No dragon fragment buy orders" : (age >= 0 ? "API " + age + "s old; " : "") + "* open the product page to verify";
 		int gap = 6;
 		int width = Math.max(font.width(title), Math.max(font.width(footer), nameWidth + gap + priceWidth + gap + statusWidth));
 		int lineHeight = font.lineHeight + 2;
@@ -192,7 +261,7 @@ public final class BazaarOrders {
 		for (String[] row : rows) {
 			graphics.text(font, row[0], 0, y, GOLD, true);
 			graphics.text(font, row[1], nameWidth + gap, y, GOLD, true);
-			graphics.text(font, row[2], nameWidth + gap + priceWidth + gap, y, row[2].equals("HIGHEST") ? GREEN : row[2].equals("OUTBID") ? RED : GRAY, true);
+			graphics.text(font, row[2], nameWidth + gap + priceWidth + gap, y, row[2].startsWith("HIGHEST") ? GREEN : row[2].startsWith("OUTBID") ? RED : GRAY, true);
 			y += lineHeight;
 		}
 		if (!footer.isEmpty()) {
