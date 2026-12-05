@@ -20,7 +20,6 @@ public final class RitualSession {
 	/** Set by the dev test to stand in for the tab list. */
 	public static volatile String forcedArea;
 
-	private static final Map<String, Integer> sacrifices = new java.util.LinkedHashMap<>();
 	private static final Map<String, Double> profits = new java.util.HashMap<>();
 	private static double total;
 	private static long startedAt;
@@ -32,6 +31,18 @@ public final class RitualSession {
 	private RitualSession() {
 	}
 
+	private static final String AREA = "Void Slate";
+	private static final long IDLE_MS = 30_000;
+	private static final int TITLE = 0xFFAA55FF;
+	private static final int GOLD = 0xFFFFAA00;
+	private static final int AQUA = 0xFF55FFFF;
+	private static final int RED = 0xFFFF5555;
+
+	private static int sacrificed;
+	private static long uptimeMs;
+	private static long lastSacrifice;
+	private static long lastTick;
+
 	public static void register() {
 		ClientTickEvents.END_CLIENT_TICK.register(RitualSession::tick);
 		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("wigaddons", "ritual_hud"), (graphics, tracker) -> {
@@ -39,7 +50,7 @@ public final class RitualSession {
 			if (!WigState.config.ritualSession || !inArea) {
 				return;
 			}
-			HudOverlay.draw(graphics, mc, "Ritual session", TimeFormat.clock((System.currentTimeMillis() - startedAt) / 1000), ItemStack.EMPTY, lines());
+			draw(graphics, mc);
 		});
 	}
 
@@ -48,20 +59,66 @@ public final class RitualSession {
 	}
 
 	public static void reset() {
-		sacrifices.clear();
+		sacrificed = 0;
 		total = 0;
-		startedAt = System.currentTimeMillis();
+		uptimeMs = 0;
+		lastSacrifice = 0;
 	}
 
-	public static List<String> lines() {
-		List<String> lines = new ArrayList<>();
-		int count = sacrifices.values().stream().mapToInt(Integer::intValue).sum();
-		lines.add(count + (count == 1 ? " sacrifice" : " sacrifices") + ": " + String.format("%+,.0f", total) + " coins");
-		double hours = Math.max(1e-9, (System.currentTimeMillis() - startedAt) / 3_600_000.0);
-		if (count > 0) {
-			lines.add(String.format("%+,.0f coins/h", total / hours));
+	public static void resetTotal() {
+		WigState.config.ritualTotalProfit = 0;
+		WigState.saveConfig();
+	}
+
+	private static boolean paused() {
+		return lastSacrifice == 0 || System.currentTimeMillis() - lastSacrifice > IDLE_MS;
+	}
+
+	static String uptime() {
+		long totalSeconds = uptimeMs / 1000;
+		if (totalSeconds < 60) {
+			return String.format("%.1fs", uptimeMs / 1000.0);
 		}
-		return lines;
+		long h = totalSeconds / 3600;
+		long m = totalSeconds % 3600 / 60;
+		long sec = totalSeconds % 60;
+		return (h > 0 ? h + "h " : "") + m + "m " + sec + "s";
+	}
+
+	private static void draw(net.minecraft.client.gui.GuiGraphicsExtractor graphics, Minecraft mc) {
+		WigConfig config = WigState.config;
+		net.minecraft.client.gui.Font font = mc.font;
+		Component title = Component.literal("Ritual Profit Tracker").withStyle(net.minecraft.ChatFormatting.BOLD);
+		String items = sacrificed + (sacrificed == 1 ? " Item Sacrificed" : " Items Sacrificed");
+		String session = "Session Profit: ";
+		String sessionValue = String.format("%,.0f coins", total);
+		String totalLabel = "Total Profit: ";
+		String totalValue = String.format("%,.0f coins", config.ritualTotalProfit);
+		String upLabel = "Total Uptime: ";
+		String upValue = uptime();
+		String pausedText = paused() ? " (Paused!)" : "";
+		int width = Math.max(Math.max(font.width(title), font.width(items)),
+			Math.max(Math.max(font.width(session + sessionValue), font.width(totalLabel + totalValue)), font.width(upLabel + upValue + pausedText)));
+		int lineHeight = font.lineHeight + 2;
+		int height = lineHeight * 5;
+		double scale = config.hudScale;
+		int left = (int) Math.round(config.hudX * Math.max(0, mc.getWindow().getGuiScaledWidth() - width * scale));
+		int top = (int) Math.round(config.hudY * Math.max(0, mc.getWindow().getGuiScaledHeight() - height * scale));
+		graphics.pose().pushMatrix();
+		graphics.pose().translate(left, top);
+		graphics.pose().scale((float) scale, (float) scale);
+		graphics.text(font, title, 0, 0, TITLE, true);
+		graphics.text(font, items, 0, lineHeight, GOLD, true);
+		graphics.text(font, session, 0, lineHeight * 2, GOLD, true);
+		graphics.text(font, sessionValue, font.width(session), lineHeight * 2, GOLD, true);
+		graphics.text(font, totalLabel, 0, lineHeight * 3, GOLD, true);
+		graphics.text(font, totalValue, font.width(totalLabel), lineHeight * 3, GOLD, true);
+		graphics.text(font, upLabel, 0, lineHeight * 4, GOLD, true);
+		graphics.text(font, upValue, font.width(upLabel), lineHeight * 4, AQUA, true);
+		if (!pausedText.isEmpty()) {
+			graphics.text(font, pausedText, font.width(upLabel + upValue), lineHeight * 4, RED, true);
+		}
+		graphics.pose().popMatrix();
 	}
 
 	/** The area named by the scoreboard's side panel, or null. */
@@ -86,7 +143,7 @@ public final class RitualSession {
 		if (objective == null) {
 			return null;
 		}
-		String wanted = WigState.config.ritualArea.trim();
+		String wanted = AREA;
 		for (net.minecraft.world.scores.PlayerScoreEntry entry : board.listPlayerScores(objective)) {
 			net.minecraft.world.scores.PlayerTeam team = board.getPlayersTeam(entry.owner());
 			String text = net.minecraft.world.scores.PlayerTeam.formatNameForTeam(team, Component.literal(entry.owner())).getString();
@@ -117,7 +174,12 @@ public final class RitualSession {
 			return;
 		}
 		String area = area(mc);
-		boolean now = area != null && area.equalsIgnoreCase(config.ritualArea.trim());
+		boolean now = area != null && area.equalsIgnoreCase(AREA);
+		long clock = System.currentTimeMillis();
+		if (now && !paused() && lastTick != 0) {
+			uptimeMs += Math.min(1000, clock - lastTick);
+		}
+		lastTick = clock;
 		if (now && !inArea) {
 			reset();
 		}
@@ -162,8 +224,11 @@ public final class RitualSession {
 	}
 
 	private static void count(String name, int number, double profit) {
-		sacrifices.merge(name, number, Integer::sum);
+		sacrificed += number;
 		total += profit * number;
+		lastSacrifice = System.currentTimeMillis();
+		WigState.config.ritualTotalProfit += profit * number;
+		WigState.saveConfig();
 	}
 
 	/** Forget the prices worked out, after the settings changed. */

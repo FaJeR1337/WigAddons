@@ -397,12 +397,8 @@ public final class WigGui {
 				config.ritualSession = v;
 				WigState.saveConfig();
 			});
-		b.text("area", "Ritual area", "The place the scoreboard names while you are at the altar.",
-			() -> config.ritualArea, v -> {
-				config.ritualArea = v == null || v.isBlank() ? "Void Slate" : v.trim();
-				WigState.saveConfig();
-			});
 		b.button("sessionreset", "Reset session", "Starts the session's profit again from nothing.", "Reset", RitualSession::reset);
+		b.button("totalreset", "Reset total profit", "Sets the total profit, kept across sessions, back to 0.", "Reset", RitualSession::resetTotal);
 	}
 
 	private static void fillAutoclicker(DynCategory category) {

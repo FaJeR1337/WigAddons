@@ -110,7 +110,8 @@ public final class WigConfig {
 	public boolean ritualRecycle = false;
 	/** Show the session profit on screen while in the ritual area; and the area's name as the tab list gives it. */
 	public boolean ritualSession = false;
-	public String ritualArea = "Void Slate";
+	/** What the sacrifices have earned across every session. */
+	public double ritualTotalProfit = 0;
 	public boolean autoclickerOn = false;
 	public int autoLeftCps = 10;
 	public int autoLeftKey = 0;
