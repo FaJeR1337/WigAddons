@@ -34,6 +34,8 @@ public final class RitualSacrifice {
 	private static final double REACH = 4.5;
 	private static final int SEARCH = 6;
 	private static final long TIMEOUT_MS = 3500;
+	/** The altar takes a while to answer a sacrifice: the message came after more than 3.5 seconds. */
+	private static final long RESULT_TIMEOUT_MS = 12_000;
 
 	private static boolean active;
 	private static Phase phase = Phase.SELECT;
@@ -44,6 +46,7 @@ public final class RitualSacrifice {
 	private static int tries;
 	private static int done;
 	private static boolean sawSacrifice;
+	private static int bootsBefore;
 	private static int lastBootsSlot = -1;
 
 	private RitualSacrifice() {
@@ -160,6 +163,18 @@ public final class RitualSacrifice {
 			}
 		}
 		return player.getInventory().getSelectedSlot();
+	}
+
+	/** How many dragon boots there are in the inventory, the hotbar included. */
+	private static int bootsCount(LocalPlayer player) {
+		int count = 0;
+		for (int i = 0; i < 36; i++) {
+			ItemStack stack = player.getInventory().getItem(i);
+			if (!stack.isEmpty() && RitualAltar.bootsOf(id(stack)) != null) {
+				count += stack.getCount();
+			}
+		}
+		return count;
 	}
 
 	private static BlockPos findAltar(Minecraft mc, LocalPlayer player) {
@@ -309,19 +324,21 @@ public final class RitualSacrifice {
 					return;
 				}
 				sawSacrifice = false;
+				bootsBefore = bootsCount(player);
 				mc.gameMode.handleContainerInput(menu.getMenu().containerId, button, 0, ContainerInput.PICKUP, player);
 				enter(Phase.RESULT, 0);
 			}
 			case RESULT -> {
-				if (sawSacrifice) {
+				// the message, or the boots gone from the inventory: the server took them
+				if (sawSacrifice || bootsCount(player) < bootsBefore) {
 					done++;
 					tries = 0;
 					if (screen != null) {
 						player.closeContainer();
 					}
 					enter(Phase.COOLDOWN, jitter(300, 600));
-				} else if (now - phaseAt > TIMEOUT_MS) {
-					stop("no SACRIFICE! message came");
+				} else if (now - phaseAt > RESULT_TIMEOUT_MS) {
+					stop("no SACRIFICE! message came and the boots are still there; the menu was " + (screen == null ? "closed" : "\"" + screen.getTitle().getString() + "\""));
 				}
 			}
 			case COOLDOWN -> enter(Phase.SELECT, 0);
