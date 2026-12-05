@@ -110,6 +110,8 @@ public final class WigConfig {
 	public int ritualMaxOrderSize = 640;
 	/** The sacrifice loop crafts more boots (/viewrecipe, then the Supercraft button) when it runs out of them, of the dragon named next. */
 	public boolean ritualCraft = false;
+	/** Claim the filled dragon fragment buy orders by itself while the Bazaar orders menu is open. */
+	public boolean ritualClaim = false;
 	public String ritualDragon = "Holy";
 	/** A dragon is only worth it when a sacrifice earns at least this many coins. */
 	public double ritualMinProfit = 0;
