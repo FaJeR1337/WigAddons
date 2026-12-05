@@ -44,6 +44,7 @@ public final class RitualSacrifice {
 	private static int tries;
 	private static int done;
 	private static boolean sawSacrifice;
+	private static int lastBootsSlot = -1;
 
 	private RitualSacrifice() {
 	}
@@ -85,8 +86,8 @@ public final class RitualSacrifice {
 			Chat.error("No purple glass block (the altar) within " + SEARCH + " blocks. Stand next to the altar.");
 			return 0;
 		}
-		if (bootsSlot(player) < 0) {
-			Chat.error("There are no dragon boots in your hotbar.");
+		if (bootsSlot(player) < 0 && inventoryBootsSlot(player) < 0) {
+			Chat.error("There are no dragon boots in your inventory.");
 			return 0;
 		}
 		active = true;
@@ -129,6 +130,36 @@ public final class RitualSacrifice {
 			}
 		}
 		return -1;
+	}
+
+	/** The inventory slot (9 to 35) of dragon boots that are not in the hotbar, or -1. */
+	private static int inventoryBootsSlot(LocalPlayer player) {
+		for (int i = 9; i < 36; i++) {
+			ItemStack stack = player.getInventory().getItem(i);
+			if (!stack.isEmpty() && RitualAltar.bootsOf(id(stack)) != null) {
+				return i;
+			}
+		}
+		return -1;
+	}
+
+	/** The hotbar slot the boots are brought into: an empty one, else the one the boots were in last, else the selected one, never a sack's. */
+	private static int hotbarTarget(LocalPlayer player) {
+		for (int i = 0; i < 9; i++) {
+			if (player.getInventory().getItem(i).isEmpty()) {
+				return i;
+			}
+		}
+		if (lastBootsSlot >= 0 && !id(player.getInventory().getItem(lastBootsSlot)).endsWith("_SACK")) {
+			return lastBootsSlot;
+		}
+		for (int i = 0; i < 9; i++) {
+			int slot = (player.getInventory().getSelectedSlot() + i) % 9;
+			if (!id(player.getInventory().getItem(slot)).endsWith("_SACK")) {
+				return slot;
+			}
+		}
+		return player.getInventory().getSelectedSlot();
 	}
 
 	private static BlockPos findAltar(Minecraft mc, LocalPlayer player) {
@@ -187,16 +218,26 @@ public final class RitualSacrifice {
 		switch (phase) {
 			case SELECT -> {
 				int slot = bootsSlot(player);
-				if (slot < 0) {
-					stop("no dragon boots left in your hotbar");
-					return;
-				}
 				if (screen != null && !isSacrificeMenu(screen)) {
 					if (now - phaseAt > TIMEOUT_MS) {
 						stop("a menu is open");
 					}
 					return;
 				}
+				if (slot < 0) {
+					int from = inventoryBootsSlot(player);
+					if (from < 0) {
+						stop("no dragon boots left");
+						return;
+					}
+					// out of the inventory and into the hotbar: a swap with the hotbar slot, as the click with a number key does
+					int target = hotbarTarget(player);
+					mc.gameMode.handleContainerInput(player.inventoryMenu.containerId, from, target, ContainerInput.SWAP, player);
+					lastBootsSlot = target;
+					enter(Phase.SELECT, jitter(200, 380));
+					return;
+				}
+				lastBootsSlot = slot;
 				if (player.getInventory().getSelectedSlot() != slot) {
 					player.getInventory().setSelectedSlot(slot);
 				}
