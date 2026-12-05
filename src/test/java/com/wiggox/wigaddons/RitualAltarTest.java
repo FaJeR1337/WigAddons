@@ -131,4 +131,19 @@ class RitualAltarTest {
 		assertNull(RitualAltar.bootsOf("ENDER_BOOTS"));
 		assertNull(RitualAltar.bootsOf(null));
 	}
+
+	@Test
+	void theSacrificeAndBonusLinesAreRead() {
+		RitualAltar.Sacrificed sacrificed = RitualAltar.parseSacrificed("SACRIFICE! You turned Holy Dragon Boots into 36 Dragon Essence!");
+		assertEquals("Holy Dragon Boots", sacrificed.item());
+		assertEquals(36, sacrificed.essence());
+		RitualAltar.Bonus bonus = RitualAltar.parseBonus("BONUS LOOT! You also received 20x Holy Dragon Fragment from your sacrifice!");
+		assertEquals(20, bonus.amount());
+		assertEquals("Holy Dragon Fragment", bonus.item());
+		assertNull(RitualAltar.parseSacrificed("BONUS LOOT! You also received 20x Holy Dragon Fragment from your sacrifice!"));
+		assertNull(RitualAltar.parseBonus("hello"));
+		assertEquals("HOLY_FRAGMENT", RitualAltar.productOf("Holy Dragon Fragment"));
+		assertEquals(RitualAltar.RESIDUE, RitualAltar.productOf("Ritual Residue"));
+		assertNull(RitualAltar.productOf("Something Else"));
+	}
 }

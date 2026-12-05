@@ -89,6 +89,48 @@ public final class RitualAltar {
 	private RitualAltar() {
 	}
 
+	/** What a "SACRIFICE! You turned Holy Dragon Boots into 36 Dragon Essence!" line says. */
+	public record Sacrificed(String item, int essence) {
+	}
+
+	/** What a "BONUS LOOT! You also received 20x Holy Dragon Fragment from your sacrifice!" line says. */
+	public record Bonus(int amount, String item) {
+	}
+
+	private static final java.util.regex.Pattern SACRIFICED = java.util.regex.Pattern.compile("SACRIFICE!\\s*You turned (.+?) into ([\\d,]+) Dragon Essence");
+	private static final java.util.regex.Pattern BONUS = java.util.regex.Pattern.compile("BONUS LOOT!\\s*You also received ([\\d,]+)x (.+?) from your sacrifice");
+
+	/** The sacrifice a chat message (colour codes left out) reports, or null. */
+	public static Sacrificed parseSacrificed(String plain) {
+		java.util.regex.Matcher m = SACRIFICED.matcher(plain);
+		return m.find() ? new Sacrificed(m.group(1).trim(), Integer.parseInt(m.group(2).replace(",", ""))) : null;
+	}
+
+	/** The bonus loot a chat message (colour codes left out) reports, or null. */
+	public static Bonus parseBonus(String plain) {
+		java.util.regex.Matcher m = BONUS.matcher(plain);
+		return m.find() ? new Bonus(Integer.parseInt(m.group(1).replace(",", "")), m.group(2).trim()) : null;
+	}
+
+	/** The Bazaar product of a bonus item's name ("Holy Dragon Fragment", "Ritual Residue"), or null when it is not one that is priced. */
+	public static String productOf(String itemName) {
+		if (itemName.endsWith(" Dragon Fragment")) {
+			String type = itemName.substring(0, itemName.length() - " Dragon Fragment".length()).trim();
+			for (Dragon dragon : DRAGONS) {
+				if (dragon.name().equalsIgnoreCase(type)) {
+					return dragon.fragmentId();
+				}
+			}
+			return null;
+		}
+		return switch (itemName) {
+			case "Ritual Residue" -> RESIDUE;
+			case "Summoning Eye" -> EYE;
+			case "Dragon Horn" -> HORN;
+			default -> null;
+		};
+	}
+
 	/** The area in a tab list line like "Area: Void Slate" (colour codes and a symbol before the name left out), or null for any other line. */
 	public static String areaFromTab(String line) {
 		if (line == null) {

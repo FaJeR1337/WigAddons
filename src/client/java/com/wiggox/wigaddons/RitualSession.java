@@ -271,46 +271,67 @@ public final class RitualSession {
 		return plain != null && plain.contains("SACRIFICE!");
 	}
 
-	/** The dragon a sacrifice message names ("... Holy Dragon Boots ..."), or null. */
-	static RitualAltar.Dragon dragonIn(String plain) {
-		for (RitualAltar.Dragon dragon : RitualAltar.DRAGONS) {
-			if (plain.toLowerCase().contains(dragon.name().toLowerCase() + " dragon")) {
-				return dragon;
-			}
-		}
-		return null;
+	private static boolean capturing;
+	private static long captureUntil;
+
+	/** Turns the capture of the lines around a sacrifice on or off (/wig debug sacrifice): it prints them back, so they can be copied. */
+	public static boolean toggleCapture() {
+		capturing = !capturing;
+		captureUntil = 0;
+		return capturing;
 	}
 
 	private static void onMessage(Component message) {
+		if (capturing) {
+			String text = message.getString();
+			if (isSacrifice(text.replaceAll("\u00a7.", ""))) {
+				captureUntil = System.currentTimeMillis() + 3000;
+			}
+			if (System.currentTimeMillis() < captureUntil) {
+				String line = text;
+				Minecraft.getInstance().execute(() -> Chat.info("[raw] " + line));
+			}
+		}
 		if (!WigState.config.ritualSession || !inArea) {
 			return;
 		}
 		String plain = message.getString().replaceAll("\u00a7.", "");
-		if (!isSacrifice(plain)) {
+		RitualAltar.Sacrificed sacrificed = RitualAltar.parseSacrificed(plain);
+		RitualAltar.Bonus bonus = RitualAltar.parseBonus(plain);
+		if (sacrificed == null && bonus == null) {
 			return;
 		}
-		RitualAltar.Dragon dragon = dragonIn(plain);
-		if (dragon == null) {
-			dragon = RitualAltar.bootsOf(lastBoots);
-		}
-		record(dragon);
-	}
-
-	/** One more sacrifice, worth what the calculator says that dragon's boots earn (nothing, when it is not known which boots). */
-	private static void record(RitualAltar.Dragon dragon) {
-		if (dragon == null) {
-			Minecraft.getInstance().execute(() -> count("?", 1, 0));
-			return;
-		}
-		Double profit = profits.get(dragon.name());
-		if (profit != null) {
-			Minecraft.getInstance().execute(() -> count(dragon.name(), 1, profit));
-			return;
-		}
+		// what the messages say is what is worth something: the essence, and each bonus item, at the Bazaar's prices now, less the fragments the boots took
 		RitualPrices.fetch().thenAccept(prices -> {
-			double p = RitualAltar.calculate(dragon, RitualReport.settings(), prices::get).profit();
-			profits.put(dragon.name(), p);
-			Minecraft.getInstance().execute(() -> count(dragon.name(), 1, p));
+			RitualAltar.Settings settings = RitualReport.settings();
+			double profit = 0;
+			int items = 0;
+			if (sacrificed != null) {
+				items = 1;
+				RitualAltar.Quote essence = prices.get(RitualAltar.ESSENCE);
+				if (essence != null) {
+					profit += sacrificed.essence() * RitualAltar.sellPrice(essence, settings.sellOffers(), settings.taxPercent());
+				}
+				for (RitualAltar.Dragon dragon : RitualAltar.DRAGONS) {
+					RitualAltar.Quote fragment = prices.get(dragon.fragmentId());
+					if (sacrificed.item().equalsIgnoreCase(dragon.name() + " Dragon Boots") && fragment != null) {
+						profit -= RitualAltar.BOOTS_FRAGMENTS * RitualAltar.buyPrice(fragment, settings.buyOrders());
+					}
+				}
+			}
+			if (bonus != null) {
+				String product = RitualAltar.productOf(bonus.item());
+				RitualAltar.Quote quote = product == null ? null : prices.get(product);
+				if (quote != null) {
+					boolean fragment = bonus.item().endsWith(" Dragon Fragment");
+					// recycled, the fragments go into the next boots: they are worth what they would have cost to buy
+					profit += bonus.amount() * (fragment && settings.recycleFragments() ? RitualAltar.buyPrice(quote, settings.buyOrders())
+						: RitualAltar.sellPrice(quote, settings.sellOffers(), settings.taxPercent()));
+				}
+			}
+			int number = items;
+			double amount = profit;
+			Minecraft.getInstance().execute(() -> count("", number, amount));
 		});
 	}
 
