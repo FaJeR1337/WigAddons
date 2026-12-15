@@ -1365,7 +1365,10 @@ public final class Runner {
 		}
 		aimYaw = FollowPlanner.yawToward(player.getX(), player.getZ(), out.lookX(), out.lookZ());
 		pitchTarget = FollowPlanner.pitchToward(player.getX(), player.getEyeY(), player.getZ(), out.lookX(), out.lookY(), out.lookZ());
-		pitchTarget = closeLookPitch(player, out.lookX(), out.lookZ(), pitchTarget);
+		// up close the view is kept near level, so it doesn't swing about: not for a mob shorter than the player's eyes, which has to be looked down at
+		if (!(huntHeight(mc, id) < 1.6)) {
+			pitchTarget = closeLookPitch(player, out.lookX(), out.lookZ(), pitchTarget);
+		}
 		// sidestepping with A or D with the target near the crosshair: aim right at it with next to no easing, or the view lags behind a
 		// moving target and keeps pointing a block or two ahead of it, never lining up to shoot
 		huntPrecise = false;
