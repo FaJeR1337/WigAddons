@@ -262,9 +262,9 @@ public final class FollowPlanner {
 		if (Math.abs(lastSeen.y() - py) <= FLAT_LEVEL) {
 			// not a perfect zero: the pitch drifts a couple of degrees either way, a new amount every second or two
 			headY = py + EYE_HEIGHT + Math.tan(Math.toRadians(pitchJitter)) * Math.max(dist, 1.0);
-			// a mob shorter than the player (a sheep) has its top below our eyes: the level view would go over its back, so aim at its upper body instead
+			// a mob shorter than the player (a sheep) has its top below our eyes: the level view would go over its back, so aim at the middle of its body instead
 			if (!Double.isNaN(lastSeen.height())) {
-				headY = Math.min(headY, lastSeen.y() + lastSeen.height() - 0.15);
+				headY = Math.min(headY, lastSeen.y() + lastSeen.height() * 0.55);
 			}
 		}
 		// up close the view stays at head height, so it doesn't bob up and down at someone standing right there
@@ -282,6 +282,10 @@ public final class FollowPlanner {
 			}
 		}
 		double[] look = {lastSeen.x() + lookDx, headY + vertical, lastSeen.z() + lookDz};
+		if (!Double.isNaN(lastSeen.height())) {
+			// the random drift of the look spot is sized for someone as tall as the player: on a short mob it stays inside the body, low down
+			look[1] = Math.max(lastSeen.y() + 0.1, Math.min(look[1], lastSeen.y() + lastSeen.height() * 0.7));
+		}
 		if (params.lookInterval() > 0) {
 			// look at them, then hold that spot until it is time to look again (a little uneven, so it isn't clockwork)
 			// catching up to the spot being held would swing the view down at it: close in, look at them where they are now

@@ -633,11 +633,11 @@ class FollowPlannerTest {
 	}
 
 	@Test
-	void aimsAtTheUpperBodyOfAMobShorterThanThePlayer() {
+	void aimsAtTheBodyOfAMobShorterThanThePlayer() {
 		// a sheep 1.3 tall, on the same level: the level view would be at 1.62, over its back
 		FollowPlanner flat = new FollowPlanner(FollowPlanner.Params.forHunt(new WigConfig()), new java.util.Random(1));
 		double sheep = flat.tick(0, -60, 0, 0, new FollowPlanner.Target(0, -60, 8, -58.8, 1.3), true, false).lookY();
-		assertTrue(sheep <= -60 + 1.3, "the view should not go over the sheep's back, was " + (sheep + 60));
+		assertTrue(sheep <= -60 + 1.3 * 0.7 + 1e-9, "the view should be on the sheep's body, was " + (sheep + 60));
 		FollowPlanner tall = new FollowPlanner(FollowPlanner.Params.forHunt(new WigConfig()), new java.util.Random(1));
 		double zealot = tall.tick(0, -60, 0, 0, new FollowPlanner.Target(0, -60, 8, -57.4, 2.9), true, false).lookY();
 		assertTrue(zealot > -60 + 1.3, "a tall mob keeps the level view");
