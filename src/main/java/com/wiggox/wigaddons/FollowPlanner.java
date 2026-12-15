@@ -25,8 +25,11 @@ public final class FollowPlanner {
 		STUCK
 	}
 
-	/** Where the followed player is: feet position, and eye height above sea level. */
-	public record Target(double x, double y, double z, double eyeY) {
+	/** Where the followed player is: feet position, eye height above sea level, and how tall the thing is (NaN when it is not known). */
+	public record Target(double x, double y, double z, double eyeY, double height) {
+		public Target(double x, double y, double z, double eyeY) {
+			this(x, y, z, eyeY, Double.NaN);
+		}
 	}
 
 	/**
@@ -259,6 +262,10 @@ public final class FollowPlanner {
 		if (Math.abs(lastSeen.y() - py) <= FLAT_LEVEL) {
 			// not a perfect zero: the pitch drifts a couple of degrees either way, a new amount every second or two
 			headY = py + EYE_HEIGHT + Math.tan(Math.toRadians(pitchJitter)) * Math.max(dist, 1.0);
+			// a mob shorter than the player (a sheep) has its top below our eyes: the level view would go over its back, so aim at its upper body instead
+			if (!Double.isNaN(lastSeen.height())) {
+				headY = Math.min(headY, lastSeen.y() + lastSeen.height() - 0.15);
+			}
 		}
 		// up close the view stays at head height, so it doesn't bob up and down at someone standing right there
 		double vertical = dist <= params.resumeDistance() ? 0 : lookDy;
@@ -377,7 +384,7 @@ public final class FollowPlanner {
 		}
 		for (int k = 1; k <= MAX_AIR_DROP; k++) {
 			if (terrain.supports(cx, cy - 1 - k, cz)) {
-				return new Target(target.x(), cy - k, target.z(), target.eyeY());
+				return new Target(target.x(), cy - k, target.z(), target.eyeY(), target.height());
 			}
 		}
 		return target; // falling a long way, or over a void: leave it be

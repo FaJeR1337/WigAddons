@@ -1345,7 +1345,7 @@ public final class Runner {
 		idleGoal = null;
 		huntWaitingTold = false;
 		FollowPlanner.Output out = planner.tick(player.getX(), player.getY(), player.getZ(), player.getYRot(),
-			new FollowPlanner.Target(pick.x(), pick.y(), pick.z(), pick.eyeY()), player.onGround(), player.horizontalCollision);
+			new FollowPlanner.Target(pick.x(), pick.y(), pick.z(), pick.eyeY(), huntHeight(mc, pick.id())), player.onGround(), player.horizontalCollision);
 		followDistance = out.distance();
 		if (out.status() == FollowPlanner.Status.STUCK) {
 			// can't get to this one: leave it for a while and try another
@@ -2111,6 +2111,12 @@ public final class Runner {
 		net.minecraft.world.phys.BlockHitResult block = mc.level.clip(new net.minecraft.world.level.ClipContext(eye, hit.get(),
 			net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, player));
 		return block.getType() == net.minecraft.world.phys.HitResult.Type.MISS;
+	}
+
+	/** How tall the hunted mob is (its hitbox), or NaN when it is gone. */
+	private static double huntHeight(Minecraft mc, int id) {
+		Entity body = mc.level == null ? null : mc.level.getEntity(id);
+		return body == null ? Double.NaN : body.getBbHeight();
 	}
 
 	/** The mobs around that carry the hunted name: on the mob itself, or on the name tag stand floating above it. */
