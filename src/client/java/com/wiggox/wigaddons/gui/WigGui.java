@@ -177,6 +177,7 @@ public final class WigGui {
 			new DynCategory("tablist", "Custom colours", "Your own name and level in the player list, chat and over your head."),
 			new DynCategory("autoclicker", "Autoclicker", "Clicks for you while a key is held."),
 			new DynCategory("ritual", "Ritual Altar", "Buying dragon fragments, crafting boots and sacrificing them."),
+			new DynCategory("safari", "Critter Safari", "Helpers for the Critter Safari: finds, highlights, checklist and timers."),
 			new DynCategory("hud", "HUD", "The running route and its timer."),
 			new DynCategory("safety", "Safety", "Macro checks."));
 		fillAll();
@@ -209,6 +210,7 @@ public final class WigGui {
 				case "tablist" -> fillTabList(category);
 				case "autoclicker" -> fillAutoclicker(category);
 				case "ritual" -> fillRitual(category);
+				case "safari" -> fillSafari(category);
 				case "hud" -> fillHud(category);
 				case "safety" -> fillSafety(category);
 				default -> {
@@ -341,6 +343,68 @@ public final class WigGui {
 				WigState.saveConfig();
 				com.wiggox.wigaddons.TabNameColor.reset();
 			});
+		b.endSection();
+	}
+
+	private static void safariToggle(OptionBuilder b, String key, String name, String description, java.util.function.BooleanSupplier getter,
+		java.util.function.Consumer<Boolean> setter) {
+		b.toggle(key, name, description, getter::getAsBoolean, v -> {
+			setter.accept(v);
+			com.wiggox.wigaddons.safari.ModConfig.INSTANCE.save();
+		});
+	}
+
+	private static void fillSafari(DynCategory category) {
+		reset(category);
+		OptionBuilder b = new OptionBuilder(category, CONFIG);
+		var c = com.wiggox.wigaddons.safari.ModConfig.INSTANCE;
+		b.section("finds", "Finds");
+		safariToggle(b, "floor", "Floor drops", "Boxes the floor drops through walls, in the quadrant you are in.", () -> c.floorDropsEnabled, v -> {
+			c.floorDropsEnabled = v;
+			com.wiggox.wigaddons.safari.FloorDrops.setEnabled(v);
+		});
+		safariToggle(b, "mounds", "Mounds", "Boxes the mounds through walls.", () -> c.moundsEnabled, v -> {
+			c.moundsEnabled = v;
+			com.wiggox.wigaddons.safari.Mounds.setEnabled(v);
+		});
+		safariToggle(b, "walls", "Breakable walls", "Boxes the breakable walls until they are broken.", () -> c.wallsEnabled, v -> {
+			c.wallsEnabled = v;
+			com.wiggox.wigaddons.safari.Walls.setEnabled(v);
+		});
+		safariToggle(b, "troodon", "Troodon walls", "Boxes the Icy quadrant's breakable walls in blue.", () -> c.troodonEnabled, v -> {
+			c.troodonEnabled = v;
+			com.wiggox.wigaddons.safari.Troodon.setEnabled(v);
+		});
+		safariToggle(b, "nest", "Bee nests", "Boxes the Forest quadrant's bee nests until you punch them.", () -> c.nestEnabled, v -> {
+			c.nestEnabled = v;
+			com.wiggox.wigaddons.safari.Nest.setEnabled(v);
+		});
+		safariToggle(b, "hideonbox", "Hideonbox", "Boxes the critters that hide as a shulker box (Forest and Haunted), with a label.", () -> c.hideonboxEnabled, v -> {
+			c.hideonboxEnabled = v;
+			com.wiggox.wigaddons.safari.Hideonbox.setEnabled(v);
+		});
+		safariToggle(b, "hidey", "Hideyho", "A line from your crosshair to Hideyho in the Haunted quadrant.", () -> c.hideyEnabled, v -> {
+			c.hideyEnabled = v;
+			com.wiggox.wigaddons.safari.Hidey.setEnabled(v);
+		});
+		b.endSection();
+		b.section("info", "Checklist and timers");
+		safariToggle(b, "checklist", "Critter checklist", "A list of the biome's critters, struck through when caught this run.", () -> c.checklistEnabled, v -> {
+			c.checklistEnabled = v;
+			com.wiggox.wigaddons.safari.CritterChecklist.setEnabled(v);
+		});
+		safariToggle(b, "summary", "Run summary", "The critters caught in each biome, a progress bar and the run's time, at the top of the screen.", () -> c.summaryEnabled, v -> {
+			c.summaryEnabled = v;
+			com.wiggox.wigaddons.safari.SafariRunSummary.setEnabled(v);
+		});
+		safariToggle(b, "summarymsg", "Run summary message", "A chat line when a run ends: critters caught, the time and sparkling finds.", () -> c.summaryMsgEnabled, v -> {
+			c.summaryMsgEnabled = v;
+			com.wiggox.wigaddons.safari.SummaryMsg.setEnabled(v);
+		});
+		safariToggle(b, "timer", "Contest timer anywhere", "Shows the Miria contest timer outside the safari too.", () -> c.timerShowAnywhere, v -> {
+			c.timerShowAnywhere = v;
+			com.wiggox.wigaddons.safari.MiriaTimer.setShowAnywhere(v);
+		});
 		b.endSection();
 	}
 

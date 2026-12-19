@@ -31,7 +31,7 @@ import net.minecraft.world.scores.PlayerTeam;
 public final class TabNameColor {
 	/** The names with a colour of their own in the tab list, and the colour: hardcoded, nobody can set one. */
 	private static final Map<String, NameStyle> NAME_COLORS = Map.of(
-		"Wiggox", new NameStyle(0xB11226, true, "Dev", 0xFF5555, "\u2728", 0xFF55FF));
+		"Wiggox", new NameStyle(0xB11226, false, null, 0, null, 0));
 
 	/** How a name is drawn: its colour, whether it is bold, the text (in its own colour) shown in place of the level number in the brackets, or null to leave the number, and a symbol (in its own colour) after the name, or null for none. */
 	record NameStyle(int color, boolean bold, String levelText, int levelTextColor, String suffix, int suffixColor) {
