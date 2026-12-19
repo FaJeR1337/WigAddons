@@ -26,4 +26,4 @@ jobs:
         run: |
           gh release create "$TAG" downloads/*.jar --target "$GITHUB_SHA" \
             --title "WigAddons ${TAG#v}" \
-            --notes "wigaddons-26.1.2.jar is for Minecraft 26.1.2 (Fabric API 0.155.3+26.1.2) and wigaddons-26.2.jar is for Minecraft 26.2 (Fabric API 0.161.0+26.2)."
+            --notes "wigaddons-26.2.jar is for Minecraft 26.2 (Fabric API 0.161.0+26.2). Minecraft 26.1.2 is no longer supported."
