@@ -9,6 +9,11 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.LerpingBossEvent;
+import net.minecraft.world.BossEvent;
+import java.lang.reflect.Field;
+import java.util.Map;
+import java.util.UUID;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
@@ -72,6 +77,12 @@ public final class SafariRunSummary {
 		source.sendFeedback(status);
 	}
 
+	// A fixed, arbitrary UUID to key our own boss bar entry by.
+	private static final UUID BOSS_BAR_ID = UUID.fromString("f47ac10b-58cc-4372-a567-0e02b2c3d479");
+
+	private static LerpingBossEvent bossBarEntry;
+	private static Field cachedEventsField;
+
 	// Top-center position.
 	private static final int START_Y = 20;
 
@@ -90,6 +101,7 @@ public final class SafariRunSummary {
 		wasInArea = inArea;
 
 		if (!enabled || !inArea) {
+			removeBossBar();
 			return;
 		}
 
@@ -119,14 +131,72 @@ public final class SafariRunSummary {
 		}
 		float targetProgress = totalPossible == 0 ? 0f : (float) totalCaught / totalPossible;
 
-		// the progress bar under the text, drawn here (no part of the vanilla boss bar is touched)
-		Component caught = Component.literal("Critters Caught: " + totalCaught + "/" + totalPossible).withStyle(ChatFormatting.GOLD);
-		graphics.text(client.font, caught, (screenWidth - client.font.width(caught)) / 2, START_Y + 12, 0xFFFFFFFF, true);
-		int barWidth = 182;
-		int barLeft = (screenWidth - barWidth) / 2;
-		int barTop = START_Y + 24;
-		graphics.fill(barLeft, barTop, barLeft + barWidth, barTop + 5, 0x99000000);
-		graphics.fill(barLeft, barTop, barLeft + Math.round(barWidth * targetProgress), barTop + 5, 0xFFFFAA00);
+		// our own entry in the vanilla boss bar: "Critters Caught: x/y" with a progress bar. If the game's internals don't line up, a bar is drawn here instead.
+		if (!updateBossBar(client, totalCaught, totalPossible, targetProgress)) {
+			Component caught = Component.literal("Critters Caught: " + totalCaught + "/" + totalPossible).withStyle(ChatFormatting.GOLD);
+			graphics.text(client.font, caught, (screenWidth - client.font.width(caught)) / 2, START_Y + 12, 0xFFFFFFFF, true);
+			int barWidth = 182;
+			int barLeft = (screenWidth - barWidth) / 2;
+			int barTop = START_Y + 24;
+			graphics.fill(barLeft, barTop, barLeft + barWidth, barTop + 5, 0x99000000);
+			graphics.fill(barLeft, barTop, barLeft + Math.round(barWidth * targetProgress), barTop + 5, 0xFFFFAA00);
+		}
+	}
+
+	/**
+	 * Puts our own entry into the vanilla boss bar overlay's map of bars. The map is private, so it is found by its type; the entry itself is made
+	 * the ordinary way. Returns false when that did not work.
+	 */
+	private static boolean updateBossBar(Minecraft client, int totalCaught, int totalPossible, float targetProgress) {
+		try {
+			Map<UUID, LerpingBossEvent> events = getBossBarEvents(client);
+			if (events == null) {
+				return false;
+			}
+			Component name = Component.literal("Critters Caught: " + totalCaught + "/" + totalPossible).withStyle(ChatFormatting.GOLD);
+			if (bossBarEntry == null) {
+				bossBarEntry = new LerpingBossEvent(BOSS_BAR_ID, name, targetProgress, BossEvent.BossBarColor.YELLOW, BossEvent.BossBarOverlay.PROGRESS,
+					false, false, false);
+			}
+			bossBarEntry.setName(name);
+			bossBarEntry.setProgress(targetProgress);
+			events.put(BOSS_BAR_ID, bossBarEntry);
+			return true;
+		} catch (Exception e) {
+			return false;
+		}
+	}
+
+	private static void removeBossBar() {
+		if (bossBarEntry == null) {
+			return;
+		}
+		try {
+			Map<UUID, LerpingBossEvent> events = getBossBarEvents(Minecraft.getInstance());
+			if (events != null) {
+				events.remove(BOSS_BAR_ID);
+			}
+		} catch (Exception e) {
+			// nothing to clean up if this fails
+		}
+	}
+
+	@SuppressWarnings("unchecked")
+	private static Map<UUID, LerpingBossEvent> getBossBarEvents(Minecraft client) throws Exception {
+		Object overlay = com.wiggox.wigaddons.Compat.bossOverlay(client);
+		if (overlay == null) {
+			return null;
+		}
+		if (cachedEventsField == null) {
+			for (Field field : overlay.getClass().getDeclaredFields()) {
+				if (Map.class.isAssignableFrom(field.getType())) {
+					field.setAccessible(true);
+					cachedEventsField = field;
+					break;
+				}
+			}
+		}
+		return cachedEventsField == null ? null : (Map<UUID, LerpingBossEvent>) cachedEventsField.get(overlay);
 	}
 
 	private static MutableComponent biomeText(String label, Quadrants.Quadrant quadrant) {

@@ -32,6 +32,12 @@ public final class ModConfig {
 	public boolean hideonboxEnabled = true;
 	public boolean nestEnabled = true;
 	public boolean hideyEnabled = true;
+	/** Announce a sparkling find to the party with /pc. */
+	public boolean partyMessageEnabled = true;
+	/** What a sparkling find does on this screen: the chat line, the title, the dings. */
+	public boolean alertChatEnabled = true;
+	public boolean alertTitleEnabled = true;
+	public boolean alertSoundEnabled = true;
 	public boolean checklistEnabled = true;
 	public boolean summaryEnabled = true;
 	public int checklistXPosition = 10;

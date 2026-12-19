@@ -103,6 +103,12 @@ public final class MiriaTimer {
 	private static volatile int timerXOffset = ModConfig.INSTANCE.timerXOffset;
 	private static volatile int timerYPosition = ModConfig.INSTANCE.timerYPosition;
 
+	/** Moves the timer from the settings screen. */
+	public static void setPosition(int xOffset, int y) {
+		timerXOffset = xOffset;
+		timerYPosition = y;
+	}
+
 	private static void renderContestTimer(GuiGraphicsExtractor graphics, DeltaTracker tickCounter) {
 		Minecraft client = Minecraft.getInstance();
 		if (client.player == null) {

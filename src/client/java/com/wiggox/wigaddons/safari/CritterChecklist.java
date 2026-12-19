@@ -220,6 +220,12 @@ public final class CritterChecklist {
 	private static volatile int startX = ModConfig.INSTANCE.checklistXPosition;
 	private static volatile int startY = ModConfig.INSTANCE.checklistYPosition;
 
+	/** Moves the checklist from the settings screen. */
+	public static void setPosition(int x, int y) {
+		startX = x;
+		startY = y;
+	}
+
 	private static void render(GuiGraphicsExtractor graphics, DeltaTracker tickCounter) {
 		if (!enabled) {
 			return;

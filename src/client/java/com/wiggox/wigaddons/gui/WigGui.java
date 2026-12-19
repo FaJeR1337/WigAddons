@@ -388,6 +388,41 @@ public final class WigGui {
 			com.wiggox.wigaddons.safari.Hidey.setEnabled(v);
 		});
 		b.endSection();
+		b.section("sparkling", "Sparkling");
+		safariToggle(b, "partymsg", "Party message", "Sends the party \"Sparkling Critter Found: x y z\" (with /pc) when a sparkling critter is found.", () -> c.partyMessageEnabled, v -> {
+			c.partyMessageEnabled = v;
+			com.wiggox.wigaddons.safari.SparklingSafariClient.setPartyMessage(v);
+		});
+		safariToggle(b, "alertchat", "Alert in chat", "The \"SPARKLING <name> found: x y z\" line, clickable to copy the coordinates.", () -> c.alertChatEnabled, v -> c.alertChatEnabled = v);
+		safariToggle(b, "alerttitle", "Alert title", "The big \"SPARKLING!\" title on screen.", () -> c.alertTitleEnabled, v -> c.alertTitleEnabled = v);
+		safariToggle(b, "alertsound", "Alert sound", "Three dings when one is found.", () -> c.alertSoundEnabled, v -> c.alertSoundEnabled = v);
+		b.endSection();
+		b.section("positions", "Positions");
+		followNumber(b, "checklistx", "Checklist X", "Where the checklist is, in GUI pixels from the left.",
+			() -> c.checklistXPosition, v -> {
+				c.checklistXPosition = (int) Math.round(v);
+				com.wiggox.wigaddons.safari.CritterChecklist.setPosition(c.checklistXPosition, c.checklistYPosition);
+				c.save();
+			}, 0, 2000);
+		followNumber(b, "checklisty", "Checklist Y", "Where the checklist is, in GUI pixels from the top.",
+			() -> c.checklistYPosition, v -> {
+				c.checklistYPosition = (int) Math.round(v);
+				com.wiggox.wigaddons.safari.CritterChecklist.setPosition(c.checklistXPosition, c.checklistYPosition);
+				c.save();
+			}, 0, 2000);
+		followNumber(b, "timerx", "Timer X offset", "How far the contest timer is moved sideways from the middle of the screen.",
+			() -> c.timerXOffset, v -> {
+				c.timerXOffset = (int) Math.round(v);
+				com.wiggox.wigaddons.safari.MiriaTimer.setPosition(c.timerXOffset, c.timerYPosition);
+				c.save();
+			}, -2000, 2000);
+		followNumber(b, "timery", "Timer Y", "Where the contest timer is, in GUI pixels from the top.",
+			() -> c.timerYPosition, v -> {
+				c.timerYPosition = (int) Math.round(v);
+				com.wiggox.wigaddons.safari.MiriaTimer.setPosition(c.timerXOffset, c.timerYPosition);
+				c.save();
+			}, 0, 2000);
+		b.endSection();
 		b.section("info", "Checklist and timers");
 		safariToggle(b, "checklist", "Critter checklist", "A list of the biome's critters, struck through when caught this run.", () -> c.checklistEnabled, v -> {
 			c.checklistEnabled = v;
@@ -438,6 +473,7 @@ public final class WigGui {
 				WigState.saveConfig();
 			});
 		b.endSection();
+		b.section("prices", "Prices");
 		b.toggle("buyorders", "Buy fragments with buy orders", "On: the fragments cost the highest buy order plus 0.1 each. Off: an instant buy's price.",
 			() -> config.ritualBuyOrders, v -> {
 				config.ritualBuyOrders = v;
@@ -450,6 +486,8 @@ public final class WigGui {
 			});
 		followNumber(b, "tax", "Bazaar tax (%)", "What the Bazaar takes when you sell: 1.25% unless you have a lower one.",
 			() -> config.ritualTaxPercent, v -> config.ritualTaxPercent = v, 0, 100);
+		b.endSection();
+		b.section("automation", "Automation");
 		followNumber(b, "maxorder", "Max order size", "The most fragments one buy order may be for (the Bazaar allows up to 71,680). 0 is as many as your dragon sack has room for.",
 			() -> config.ritualMaxOrderSize, v -> config.ritualMaxOrderSize = (int) Math.round(v), 0, 71_680);
 		followNumber(b, "minprofit", "Minimum profit", "A dragon is only worth it when one sacrifice earns at least this many coins; the calculator greys out the ones that fall short.",
@@ -469,6 +507,8 @@ public final class WigGui {
 				config.ritualDragon = v == null || v.isBlank() ? "Holy" : v.trim();
 				WigState.saveConfig();
 			});
+		b.endSection();
+		b.section("profit", "Profit tracking");
 		b.toggle("recycle", "Recycle fragments gained", "The fragments a sacrifice gives go into the next boots: they are left out of the profit, and that many fewer are bought.",
 			() -> config.ritualRecycle, v -> {
 				config.ritualRecycle = v;
@@ -487,6 +527,7 @@ public final class WigGui {
 			});
 		b.button("sessionreset", "Reset session", "Starts the session's profit again from nothing.", "Reset", RitualSession::reset);
 		b.button("totalreset", "Reset total profit", "Sets the total profit, kept across sessions, back to 0.", "Reset", RitualSession::resetTotal);
+		b.endSection();
 	}
 
 	private static void fillAutoclicker(DynCategory category) {

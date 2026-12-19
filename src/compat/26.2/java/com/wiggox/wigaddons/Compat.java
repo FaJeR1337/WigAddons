@@ -40,4 +40,9 @@ public final class Compat {
 	public static void setOverlayMessage(Minecraft mc, Component text, boolean animate) {
 		mc.gui.hud.setOverlayMessage(text, animate);
 	}
+
+	/** The vanilla boss bar overlay (its place changed between versions), or null. */
+	public static Object bossOverlay(Minecraft mc) {
+		return mc.gui.hud.getBossOverlay();
+	}
 }

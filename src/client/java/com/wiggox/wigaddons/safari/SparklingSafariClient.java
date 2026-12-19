@@ -28,6 +28,13 @@ import java.util.concurrent.ConcurrentHashMap;
 /** The Critter Safari helpers, brought in from the Sparkling Critter Finder mod: find the sparkling critters, floor drops, mounds, walls, nests and hiding critters, and keep the run's checklist and timers. */
 public final class SparklingSafariClient {
 
+	// Whether a find also gets announced to the party with Hypixel's /pc shortcut (/safari partymsg, or the settings tab).
+	private static volatile boolean partyMessageEnabled = ModConfig.INSTANCE.partyMessageEnabled;
+
+	public static void setPartyMessage(boolean value) {
+		partyMessageEnabled = value;
+	}
+
 	// Minimum time between repeated announcements for the same spot, so a
 	// detection that fires repeatedly (e.g. scanning every tick) doesn't spam chat.
 	private static final long COOLDOWN_MS = 5000L;
@@ -138,6 +145,14 @@ public final class SparklingSafariClient {
 									.withStyle(nowEnabled ? ChatFormatting.GREEN : ChatFormatting.RED);
 							context.getSource().sendFeedback(status);
 							return 1;
+						}))
+						.then(ClientCommands.literal("partymsg").executes(context -> {
+							partyMessageEnabled = !partyMessageEnabled;
+							ModConfig.INSTANCE.partyMessageEnabled = partyMessageEnabled;
+							ModConfig.INSTANCE.save();
+							context.getSource().sendFeedback(Component.literal("Sparkling party message: " + (partyMessageEnabled ? "ON" : "OFF"))
+									.withStyle(partyMessageEnabled ? ChatFormatting.GREEN : ChatFormatting.RED));
+							return 1;
 						}))));
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> tickDings());
@@ -240,10 +255,22 @@ public final class SparklingSafariClient {
 
 		MutableComponent message = prefix.append(name).append(label).append(coords);
 
-		client.player.sendSystemMessage(message);
+		if (ModConfig.INSTANCE.alertChatEnabled) {
+			client.player.sendSystemMessage(message);
+		}
+
+		// Announce the find to the party, unless switched off (/safari partymsg).
+		if (partyMessageEnabled) {
+			client.player.connection.sendCommand("pc Sparkling Critter Found: x: " + x + " y: " + y + " z: " + z);
+		}
 
 		// A "found something" notification: 3 dings in a row.
-		queueNotificationDings();
+		if (ModConfig.INSTANCE.alertSoundEnabled) {
+			queueNotificationDings();
+		}
+		if (!ModConfig.INSTANCE.alertTitleEnabled) {
+			return;
+		}
 
 		// On-screen title: "SPARKLING!" in bold gold for ~3 seconds total
 		// (5 ticks fade in, 50 ticks stay, 5 ticks fade out = 60 ticks = 3s at 20 tps).
