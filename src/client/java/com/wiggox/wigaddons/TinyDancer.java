@@ -213,30 +213,10 @@ public final class TinyDancer {
 		return out.toString();
 	}
 
-	/** /wig debug tiny board: what the side panel says, and whether that counts as the Mirrorverse. */
-	public static int printBoard() {
-		Minecraft mc = Minecraft.getInstance();
-		java.util.List<String> lines = sidebarLines(mc);
-		if (lines.isEmpty()) {
-			Chat.error("No scoreboard side panel is showing.");
-			return 0;
-		}
-		for (String line : lines) {
-			Chat.info("\"" + line + "\"" + (namesMirrorverse(line) ? "  <- Mirrorverse" : ""));
-		}
-		// the letters of the longest line as numbers, in case it is written with look-alike characters
-		String longest = lines.stream().max(java.util.Comparator.comparingInt(String::length)).orElse("");
-		StringBuilder codes = new StringBuilder();
-		longest.codePoints().forEach(cp -> codes.append(cp < 128 ? String.valueOf((char) cp) : String.format("<%04X>", cp)));
-		Chat.info("longest line, codes: " + codes);
-		Chat.info(sidebarHasMirrorverse(mc) ? "Mirrorverse: yes." : "Mirrorverse: no (no line has it).");
-		return 1;
-	}
-
 	private static void act(Minecraft mc) {
 		if (sidebarTicks-- <= 0) {
 			sidebarTicks = 20;
-			inMirrorverse = !WigState.config.tinyScoreboardCheck || sidebarHasMirrorverse(mc);
+			inMirrorverse = sidebarHasMirrorverse(mc);
 		}
 		if (!inMirrorverse) {
 			// not in the Mirrorverse: nothing is held, nothing is waiting

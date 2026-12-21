@@ -112,8 +112,6 @@ public final class WigConfig {
 	public boolean ritualCraft = false;
 	/** Tiny Dancer does the jumps, sneaks and punches the cues ask for (the player moves around), after a reaction time of this many milliseconds. */
 	public boolean tinyDancerOn = false;
-	/** Only work while the scoreboard says Mirrorverse; off, it works anywhere. */
-	public boolean tinyScoreboardCheck = true;
 	/** How long each key is held, in milliseconds: the jump, the punch, and the sneak (the not jumping and not sneaking are held for the same time). */
 	public int tinyJumpHold = 250;
 	public int tinyPunchHold = 100;

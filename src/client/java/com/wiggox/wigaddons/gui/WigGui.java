@@ -365,11 +365,6 @@ public final class WigGui {
 				config.tinyDancerOn = v;
 				WigState.saveConfig();
 			});
-		b.toggle("scoreboardcheck", "Scoreboard check", "Only works while the scoreboard says Mirrorverse. Turn it off to work anywhere.",
-			() -> config.tinyScoreboardCheck, v -> {
-				config.tinyScoreboardCheck = v;
-				WigState.saveConfig();
-			});
 		b.section("holds", "Hold times");
 		followNumber(b, "jumphold", "Jump hold (ms)", "How long jump is held for a Jump cue.",
 			() -> config.tinyJumpHold, v -> config.tinyJumpHold = (int) Math.round(v), 50, 3000);
