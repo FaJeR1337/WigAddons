@@ -70,6 +70,10 @@ public final class TinyDancer {
 	private static boolean jumpOff;
 	private static int jumpTicks;
 	private static boolean punchDown;
+	private static int punchTicks;
+	/** How long the keys are held, in ticks: long enough for the game to see them. */
+	private static final int JUMP_TICKS = 5;
+	private static final int PUNCH_TICKS = 3;
 
 	/** A title or a subtitle arrived: if it (alone, or with the one before it, the title and subtitle of one cue) is a cue, it is to be done in a moment. */
 	private static void cueSeen(String text) {
@@ -87,6 +91,9 @@ public final class TinyDancer {
 		} else {
 			buffer = text;
 			bufferAt = now;
+		}
+		if (capturing) {
+			log("CUE", cue == null ? "no cue in \"" + text + "\"" : "jump=" + cue.jump() + " sneak=" + cue.sneak() + " punch=" + cue.punch());
 		}
 		if (cue == null) {
 			return;
@@ -115,24 +122,51 @@ public final class TinyDancer {
 	private static boolean inMirrorverse;
 	private static int sidebarTicks;
 
-	/** Whether the scoreboard's side panel names the Mirrorverse. Looked at once a second. */
-	private static boolean sidebarHasMirrorverse(Minecraft mc) {
+	/** The lines of the scoreboard's side panel, in every form the game keeps a line in (the team's prefix and suffix, the name shown). */
+	private static java.util.List<String> sidebarLines(Minecraft mc) {
+		java.util.List<String> lines = new java.util.ArrayList<>();
 		if (mc.level == null) {
-			return false;
+			return lines;
 		}
 		net.minecraft.world.scores.Scoreboard board = mc.level.getScoreboard();
 		net.minecraft.world.scores.Objective objective = board.getDisplayObjective(net.minecraft.world.scores.DisplaySlot.SIDEBAR);
 		if (objective == null) {
-			return false;
+			return lines;
 		}
 		for (net.minecraft.world.scores.PlayerScoreEntry entry : board.listPlayerScores(objective)) {
 			net.minecraft.world.scores.PlayerTeam team = board.getPlayersTeam(entry.owner());
-			String text = net.minecraft.world.scores.PlayerTeam.formatNameForTeam(team, Component.literal(entry.owner())).getString();
-			if (text.toLowerCase(java.util.Locale.ROOT).contains("mirrorverse")) {
+			lines.add(net.minecraft.world.scores.PlayerTeam.formatNameForTeam(team, Component.literal(entry.owner())).getString());
+			lines.add(entry.ownerName().getString());
+			if (entry.display() != null) {
+				lines.add(entry.display().getString());
+			}
+		}
+		return lines;
+	}
+
+	/** Whether the scoreboard's side panel names the Mirrorverse. Looked at once a second. */
+	private static boolean sidebarHasMirrorverse(Minecraft mc) {
+		for (String line : sidebarLines(mc)) {
+			if (line.toLowerCase(java.util.Locale.ROOT).contains("mirrorverse")) {
 				return true;
 			}
 		}
 		return false;
+	}
+
+	/** /wig debug tiny board: what the side panel says, and whether that counts as the Mirrorverse. */
+	public static int printBoard() {
+		Minecraft mc = Minecraft.getInstance();
+		java.util.List<String> lines = sidebarLines(mc);
+		if (lines.isEmpty()) {
+			Chat.error("No scoreboard side panel is showing.");
+			return 0;
+		}
+		for (String line : lines) {
+			Chat.info("\"" + line + "\"");
+		}
+		Chat.info(sidebarHasMirrorverse(mc) ? "Mirrorverse: yes." : "Mirrorverse: no (no line has it).");
+		return 1;
 	}
 
 	private static void act(Minecraft mc) {
@@ -146,7 +180,7 @@ public final class TinyDancer {
 			sneakHold = null;
 			jumpOff = false;
 		}
-		if (punchDown) {
+		if (punchDown && --punchTicks <= 0) {
 			mc.options.keyAttack.setDown(false);
 			punchDown = false;
 		}
@@ -174,12 +208,13 @@ public final class TinyDancer {
 		sneakHold = cue.sneak();
 		jumpOff = Boolean.FALSE.equals(cue.jump());
 		if (Boolean.TRUE.equals(cue.jump())) {
-			jumpTicks = 2;
+			jumpTicks = JUMP_TICKS;
 		}
 		if (Boolean.TRUE.equals(cue.punch()) && Compat.screen(mc) == null) {
 			mc.options.keyAttack.setDown(true);
 			net.minecraft.client.KeyMapping.click(com.mojang.blaze3d.platform.InputConstants.getKey(mc.options.keyAttack.saveString()));
 			punchDown = true;
+			punchTicks = PUNCH_TICKS;
 		}
 	}
 
