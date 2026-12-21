@@ -112,8 +112,8 @@ public final class WigConfig {
 	public boolean ritualCraft = false;
 	/** Tiny Dancer does the jumps, sneaks and punches the cues ask for (the player moves around), after a reaction time between these many milliseconds. */
 	public boolean tinyDancerOn = false;
-	public int tinyReactMin = 400;
-	public int tinyReactMax = 400;
+	public int tinyReactMin = 300;
+	public int tinyReactMax = 300;
 	/** Claim the filled dragon fragment buy orders by itself while the Bazaar orders menu is open. */
 	public boolean ritualClaim = false;
 	public String ritualDragon = "Holy";
