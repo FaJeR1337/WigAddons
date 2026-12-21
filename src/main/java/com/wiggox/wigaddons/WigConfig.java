@@ -110,18 +110,17 @@ public final class WigConfig {
 	public int ritualMaxOrderSize = 640;
 	/** The sacrifice loop crafts more boots (/viewrecipe, then the Supercraft button) when it runs out of them, of the dragon named next. */
 	public boolean ritualCraft = false;
-	/** Tiny Dancer does the jumps, sneaks and punches the cues ask for (the player moves around), after a reaction time between these many milliseconds. */
+	/** Tiny Dancer does the jumps, sneaks and punches the cues ask for (the player moves around), after a reaction time of this many milliseconds. */
 	public boolean tinyDancerOn = false;
 	/** Only work while the scoreboard says Mirrorverse; off, it works anywhere. */
 	public boolean tinyScoreboardCheck = true;
 	/** How long each key is held, in milliseconds: the jump, the punch, and the sneak (the not jumping and not sneaking are held for the same time). */
 	public int tinyJumpHold = 250;
-	public int tinyPunchHold = 150;
+	public int tinyPunchHold = 100;
 	/** The punch comes this many milliseconds after the cue shows (not after the reaction time), so it lands about when the jump does. */
 	public int tinyPunchDelay = 700;
-	public int tinySneakHold = 300;
-	public int tinyReactMin = 300;
-	public int tinyReactMax = 300;
+	public int tinySneakHold = 450;
+	public int tinyReaction = 500;
 	/** Claim the filled dragon fragment buy orders by itself while the Bazaar orders menu is open. */
 	public boolean ritualClaim = false;
 	public String ritualDragon = "Holy";
@@ -462,8 +461,7 @@ public final class WigConfig {
 		tinyPunchDelay = Math.max(0, Math.min(5000, tinyPunchDelay));
 		tinyPunchHold = Math.max(50, Math.min(3000, tinyPunchHold));
 		tinySneakHold = Math.max(50, Math.min(3000, tinySneakHold));
-		tinyReactMin = Math.max(0, Math.min(2000, tinyReactMin));
-		tinyReactMax = Math.max(tinyReactMin, Math.min(2000, tinyReactMax));
+		tinyReaction = Math.max(0, Math.min(2000, tinyReaction));
 		ritualMaxOrderSize = Math.max(0, Math.min(71_680, ritualMaxOrderSize));
 		if (!(ritualMinProfit >= 0 && ritualMinProfit <= 1e12)) {
 			ritualMinProfit = d.ritualMinProfit;

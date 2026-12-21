@@ -380,12 +380,8 @@ public final class WigGui {
 		b.endSection();
 		followNumber(b, "punchdelay", "Punch delay (ms)", "The punch comes this long after the cue shows, so it lands about when you do.",
 			() -> config.tinyPunchDelay, v -> config.tinyPunchDelay = (int) Math.round(v), 0, 5000);
-		b.section("humanization", "Humanization delays");
-		followNumber(b, "reactmin", "Reaction time, at least (ms)", "The shortest wait between a cue showing and doing it.",
-			() -> config.tinyReactMin, v -> config.tinyReactMin = (int) Math.round(v), 0, 2000);
-		followNumber(b, "reactmax", "Reaction time, at most (ms)", "The longest wait between a cue showing and doing it.",
-			() -> config.tinyReactMax, v -> config.tinyReactMax = (int) Math.round(v), 0, 2000);
-		b.endSection();
+		followNumber(b, "reaction", "Delay (ms)", "How long after a cue shows the jump, the sneak and the rest are done.",
+			() -> config.tinyReaction, v -> config.tinyReaction = (int) Math.round(v), 0, 2000);
 	}
 
 	private static void fillSafari(DynCategory category) {

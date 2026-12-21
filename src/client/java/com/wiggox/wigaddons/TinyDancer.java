@@ -110,7 +110,7 @@ public final class TinyDancer {
 		punchWaiting = false;
 		lastCueAt = now;
 		var config = WigState.config;
-		actAt = now + config.tinyReactMin + (long) (Math.random() * (config.tinyReactMax - config.tinyReactMin + 1));
+		actAt = now + config.tinyReaction;
 	}
 
 	/** The jump the cue asks for: true for a press, false for not jumping, null for whatever the player does. */
