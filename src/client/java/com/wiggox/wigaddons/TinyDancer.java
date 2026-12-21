@@ -71,9 +71,7 @@ public final class TinyDancer {
 	private static int jumpTicks;
 	private static boolean punchDown;
 	private static int punchTicks;
-	/** How long the keys are held, in ticks: long enough for the game to see them. */
-	private static final int JUMP_TICKS = 5;
-	private static final int PUNCH_TICKS = 3;
+	private static long holdUntil;
 
 	/** A title or a subtitle arrived: if it (alone, or with the one before it, the title and subtitle of one cue) is a cue, it is to be done in a moment. */
 	private static void cueSeen(String text) {
@@ -249,27 +247,28 @@ public final class TinyDancer {
 			jumpOff = false;
 			return;
 		}
-		// the minigame is over when the cues stop
-		if (lastCueAt != 0 && now - lastCueAt > 6000) {
+		// the sneak (and the not jumping) is let go of after its hold time
+		if ((sneakHold != null || jumpOff) && now > holdUntil) {
 			sneakHold = null;
 			jumpOff = false;
-			lastCueAt = 0;
 		}
 		if (pending == null || now < actAt) {
 			return;
 		}
 		TinyCue cue = pending;
 		pending = null;
+		var config = WigState.config;
 		sneakHold = cue.sneak();
 		jumpOff = Boolean.FALSE.equals(cue.jump());
+		holdUntil = now + config.tinySneakHold;
 		if (Boolean.TRUE.equals(cue.jump())) {
-			jumpTicks = JUMP_TICKS;
+			jumpTicks = Math.max(1, (int) Math.round(config.tinyJumpHold / 50.0));
 		}
 		if (Boolean.TRUE.equals(cue.punch()) && Compat.screen(mc) == null) {
 			mc.options.keyAttack.setDown(true);
 			net.minecraft.client.KeyMapping.click(com.mojang.blaze3d.platform.InputConstants.getKey(mc.options.keyAttack.saveString()));
 			punchDown = true;
-			punchTicks = PUNCH_TICKS;
+			punchTicks = Math.max(1, (int) Math.round(config.tinyPunchHold / 50.0));
 		}
 	}
 

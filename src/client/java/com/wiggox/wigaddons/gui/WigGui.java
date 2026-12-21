@@ -370,6 +370,14 @@ public final class WigGui {
 				config.tinyScoreboardCheck = v;
 				WigState.saveConfig();
 			});
+		b.section("holds", "Hold times");
+		followNumber(b, "jumphold", "Jump hold (ms)", "How long jump is held for a Jump cue.",
+			() -> config.tinyJumpHold, v -> config.tinyJumpHold = (int) Math.round(v), 50, 3000);
+		followNumber(b, "punchhold", "Punch hold (ms)", "How long the attack button is held for a Punch cue.",
+			() -> config.tinyPunchHold, v -> config.tinyPunchHold = (int) Math.round(v), 50, 3000);
+		followNumber(b, "sneakhold", "Sneak hold (ms)", "How long sneak is held for a Sneak cue; Stand and the Don't cues are held for the same time.",
+			() -> config.tinySneakHold, v -> config.tinySneakHold = (int) Math.round(v), 50, 3000);
+		b.endSection();
 		b.section("humanization", "Humanization delays");
 		followNumber(b, "reactmin", "Reaction time, at least (ms)", "The shortest wait between a cue showing and doing it.",
 			() -> config.tinyReactMin, v -> config.tinyReactMin = (int) Math.round(v), 0, 2000);

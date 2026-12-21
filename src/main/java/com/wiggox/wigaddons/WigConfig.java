@@ -114,6 +114,10 @@ public final class WigConfig {
 	public boolean tinyDancerOn = false;
 	/** Only work while the scoreboard says Mirrorverse; off, it works anywhere. */
 	public boolean tinyScoreboardCheck = true;
+	/** How long each key is held, in milliseconds: the jump, the punch, and the sneak (the not jumping and not sneaking are held for the same time). */
+	public int tinyJumpHold = 250;
+	public int tinyPunchHold = 150;
+	public int tinySneakHold = 300;
 	public int tinyReactMin = 300;
 	public int tinyReactMax = 300;
 	/** Claim the filled dragon fragment buy orders by itself while the Bazaar orders menu is open. */
@@ -452,6 +456,9 @@ public final class WigConfig {
 		ritualEssenceOfDragons = Math.max(0, Math.min(10, ritualEssenceOfDragons));
 		ritualEchoOfEssence = Math.max(0, Math.min(10, ritualEchoOfEssence));
 		ritualEchoOfEchoes = Math.max(0, Math.min(10, ritualEchoOfEchoes));
+		tinyJumpHold = Math.max(50, Math.min(3000, tinyJumpHold));
+		tinyPunchHold = Math.max(50, Math.min(3000, tinyPunchHold));
+		tinySneakHold = Math.max(50, Math.min(3000, tinySneakHold));
 		tinyReactMin = Math.max(0, Math.min(2000, tinyReactMin));
 		tinyReactMax = Math.max(tinyReactMin, Math.min(2000, tinyReactMax));
 		ritualMaxOrderSize = Math.max(0, Math.min(71_680, ritualMaxOrderSize));
