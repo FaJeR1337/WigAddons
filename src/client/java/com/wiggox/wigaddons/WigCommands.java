@@ -153,6 +153,10 @@ public final class WigCommands {
 			.then(ClientCommands.literal("stop").executes(c -> stop()))
 			.then(ClientCommands.literal("waypoints").executes(c -> toggleWaypoints()))
 			.then(ClientCommands.literal("debug").executes(c -> toggleDebug())
+				.then(ClientCommands.literal("tiny").executes(c -> {
+					TinyDancer.toggleCapture();
+					return 1;
+				}))
 				.then(ClientCommands.literal("sacrifice").executes(c -> {
 					Chat.info(RitualSession.toggleCapture() ? "Sacrifice capture on: sacrifice something, and the chat lines around it are printed back as [raw]." : "Sacrifice capture off.");
 					return 1;

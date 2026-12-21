@@ -23,6 +23,7 @@ public class WigAddonsClient implements ClientModInitializer {
 		RitualSack.register();
 		RitualSacrifice.register();
 		RitualClaim.register();
+		TinyDancer.register();
 		com.wiggox.wigaddons.safari.SparklingSafariClient.init();
 
 		// at the end of the tick, after the game has stored the previous rotation, so the camera blends between the two
