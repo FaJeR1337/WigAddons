@@ -412,6 +412,7 @@ public final class WigGui {
 			c.hideyEnabled = v;
 			com.wiggox.wigaddons.safari.Hidey.setEnabled(v);
 		});
+		safariToggle(b, "hideyglow", "Hideyho glow", "A pulsing glow around Hideyho, besides the line to it.", () -> c.hideyGlowEnabled, v -> c.hideyGlowEnabled = v);
 		b.endSection();
 		b.section("sparkling", "Sparkling");
 		safariToggle(b, "partymsg", "Party message", "Sends the party \"Sparkling Critter Found: x y z\" (with /pc) when a sparkling critter is found.", () -> c.partyMessageEnabled, v -> {

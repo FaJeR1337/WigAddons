@@ -128,6 +128,14 @@ public final class Hidey {
 					GizmoStyle.strokeAndFill(COLOR, 2.0F, COLOR)).setAlwaysOnTop();
 			}
 			var box = hidey.getBoundingBox();
+			if (ModConfig.INSTANCE.hideyGlowEnabled) {
+				// a glow: a filled box around it that pulses (the game's own outline glow does not draw on player-type entities)
+				double pulse = 0.5 + 0.5 * Math.sin(System.currentTimeMillis() / 250.0);
+				int fillAlpha = 0x30 + (int) Math.round(pulse * 0x50);
+				int fill = (fillAlpha << 24) | 0xFF55FF;
+				int stroke = (0xB0 + (int) Math.round(pulse * 0x4F) << 24) | 0xFF55FF;
+				Gizmos.cuboid(box.inflate(0.08), GizmoStyle.strokeAndFill(stroke, 3.0F, fill)).setAlwaysOnTop();
+			}
 			Gizmos.billboardText("Hideyho \u00a77" + Math.round(distance) + "m", new Vec3(box.getCenter().x, box.maxY + 0.4, box.getCenter().z),
 				TextGizmo.Style.forColorAndCentered(0xFFAA00AA).withScale(0.6F)).setAlwaysOnTop();
 		} catch (IllegalStateException e) {

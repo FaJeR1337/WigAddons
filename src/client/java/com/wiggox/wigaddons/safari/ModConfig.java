@@ -32,6 +32,8 @@ public final class ModConfig {
 	public boolean hideonboxEnabled = true;
 	public boolean nestEnabled = true;
 	public boolean hideyEnabled = true;
+	/** A pulsing glowing box around Hideyho, besides the line to it. */
+	public boolean hideyGlowEnabled = true;
 	/** Announce a sparkling find to the party with /pc. */
 	public boolean partyMessageEnabled = true;
 	/** What a sparkling find does on this screen: the chat line, the title, the dings. */
