@@ -147,11 +147,61 @@ public final class TinyDancer {
 	/** Whether the scoreboard's side panel names the Mirrorverse. Looked at once a second. */
 	private static boolean sidebarHasMirrorverse(Minecraft mc) {
 		for (String line : sidebarLines(mc)) {
-			if (line.toLowerCase(java.util.Locale.ROOT).contains("mirrorverse")) {
+			if (namesMirrorverse(line)) {
 				return true;
 			}
 		}
 		return false;
+	}
+
+	/**
+	 * Whether a line says "Mirrorverse", however it is written: the server may use letters that only look like the plain ones, or hidden characters
+	 * between them, so the line is cut down to its letters (look-alikes turned into the plain letter) and compared with up to two letters wrong.
+	 */
+	static boolean namesMirrorverse(String line) {
+		String letters = lettersOnly(line);
+		String word = "mirrorverse";
+		for (int start = 0; start + word.length() <= letters.length(); start++) {
+			int wrong = 0;
+			for (int i = 0; i < word.length() && wrong <= 2; i++) {
+				if (letters.charAt(start + i) != word.charAt(i)) {
+					wrong++;
+				}
+			}
+			if (wrong <= 2) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private static String lettersOnly(String text) {
+		String folded = java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFKD).toLowerCase(java.util.Locale.ROOT);
+		StringBuilder out = new StringBuilder();
+		for (int i = 0; i < folded.length(); i++) {
+			char c = folded.charAt(i);
+			// look-alikes from the Cyrillic and Greek alphabets
+			switch (c) {
+				case '\u0430' -> c = 'a';
+				case '\u0435' -> c = 'e';
+				case '\u043e', '\u03bf' -> c = 'o';
+				case '\u0440', '\u03c1' -> c = 'p';
+				case '\u0441' -> c = 'c';
+				case '\u0445' -> c = 'x';
+				case '\u0443' -> c = 'y';
+				case '\u0456', '\u0131' -> c = 'i';
+				case '\u043c' -> c = 'm';
+				case '\u0433' -> c = 'r';
+				case '\u0432' -> c = 'v';
+				case '\u0455' -> c = 's';
+				default -> {
+				}
+			}
+			if (c >= 'a' && c <= 'z') {
+				out.append(c);
+			}
+		}
+		return out.toString();
 	}
 
 	/** /wig debug tiny board: what the side panel says, and whether that counts as the Mirrorverse. */
@@ -163,8 +213,13 @@ public final class TinyDancer {
 			return 0;
 		}
 		for (String line : lines) {
-			Chat.info("\"" + line + "\"");
+			Chat.info("\"" + line + "\"" + (namesMirrorverse(line) ? "  <- Mirrorverse" : ""));
 		}
+		// the letters of the longest line as numbers, in case it is written with look-alike characters
+		String longest = lines.stream().max(java.util.Comparator.comparingInt(String::length)).orElse("");
+		StringBuilder codes = new StringBuilder();
+		longest.codePoints().forEach(cp -> codes.append(cp < 128 ? String.valueOf((char) cp) : String.format("<%04X>", cp)));
+		Chat.info("longest line, codes: " + codes);
 		Chat.info(sidebarHasMirrorverse(mc) ? "Mirrorverse: yes." : "Mirrorverse: no (no line has it).");
 		return 1;
 	}
