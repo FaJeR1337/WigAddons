@@ -41,12 +41,11 @@ public final class TinyDancer {
 			if (!capturing) {
 				return;
 			}
-			String text = describe(message);
-			// the mod's own lines come back through here too
-			if (text.startsWith("[WigAddons]")) {
+			// the mod's own lines come back through here too: printing them again would never end (the plain text is looked at, as the colour marks of describe() sit inside the tag)
+			if (message.getString().startsWith("[WigAddons]")) {
 				return;
 			}
-			log(overlay ? "ACTIONBAR" : "CHAT", text);
+			log(overlay ? "ACTIONBAR" : "CHAT", describe(message));
 		});
 	}
 
