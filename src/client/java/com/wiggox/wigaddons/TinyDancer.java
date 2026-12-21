@@ -70,6 +70,8 @@ public final class TinyDancer {
 	private static boolean jumpOff;
 	private static int jumpTicks;
 	private static boolean punchDown;
+	private static boolean punchWaiting;
+	private static long punchAt;
 	private static int punchTicks;
 	private static long holdUntil;
 
@@ -97,6 +99,8 @@ public final class TinyDancer {
 			return;
 		}
 		pending = cue;
+		// a punch still waiting for the last cue is not wanted any more
+		punchWaiting = false;
 		lastCueAt = now;
 		var config = WigState.config;
 		actAt = now + config.tinyReactMin + (long) (Math.random() * (config.tinyReactMax - config.tinyReactMin + 1));
@@ -230,6 +234,7 @@ public final class TinyDancer {
 		if (!inMirrorverse) {
 			// not in the Mirrorverse: nothing is held, nothing is waiting
 			pending = null;
+			punchWaiting = false;
 			sneakHold = null;
 			jumpOff = false;
 		}
@@ -243,6 +248,7 @@ public final class TinyDancer {
 		long now = System.currentTimeMillis();
 		if (!WigState.config.tinyDancerOn) {
 			pending = null;
+			punchWaiting = false;
 			sneakHold = null;
 			jumpOff = false;
 			return;
@@ -251,6 +257,15 @@ public final class TinyDancer {
 		if ((sneakHold != null || jumpOff) && now > holdUntil) {
 			sneakHold = null;
 			jumpOff = false;
+		}
+		if (punchWaiting && now >= punchAt) {
+			punchWaiting = false;
+			if (Compat.screen(mc) == null) {
+				mc.options.keyAttack.setDown(true);
+				net.minecraft.client.KeyMapping.click(com.mojang.blaze3d.platform.InputConstants.getKey(mc.options.keyAttack.saveString()));
+				punchDown = true;
+				punchTicks = Math.max(1, (int) Math.round(WigState.config.tinyPunchHold / 50.0));
+			}
 		}
 		if (pending == null || now < actAt) {
 			return;
@@ -264,11 +279,10 @@ public final class TinyDancer {
 		if (Boolean.TRUE.equals(cue.jump())) {
 			jumpTicks = Math.max(1, (int) Math.round(config.tinyJumpHold / 50.0));
 		}
-		if (Boolean.TRUE.equals(cue.punch()) && Compat.screen(mc) == null) {
-			mc.options.keyAttack.setDown(true);
-			net.minecraft.client.KeyMapping.click(com.mojang.blaze3d.platform.InputConstants.getKey(mc.options.keyAttack.saveString()));
-			punchDown = true;
-			punchTicks = Math.max(1, (int) Math.round(config.tinyPunchHold / 50.0));
+		if (Boolean.TRUE.equals(cue.punch())) {
+			// the punch has a delay of its own, counted from the cue: it should come about when the player lands
+			punchWaiting = true;
+			punchAt = lastCueAt + config.tinyPunchDelay;
 		}
 	}
 

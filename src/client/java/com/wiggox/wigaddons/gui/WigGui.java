@@ -378,6 +378,8 @@ public final class WigGui {
 		followNumber(b, "sneakhold", "Sneak hold (ms)", "How long sneak is held for a Sneak cue; Stand and the Don't cues are held for the same time.",
 			() -> config.tinySneakHold, v -> config.tinySneakHold = (int) Math.round(v), 50, 3000);
 		b.endSection();
+		followNumber(b, "punchdelay", "Punch delay (ms)", "The punch comes this long after the cue shows, so it lands about when you do.",
+			() -> config.tinyPunchDelay, v -> config.tinyPunchDelay = (int) Math.round(v), 0, 5000);
 		b.section("humanization", "Humanization delays");
 		followNumber(b, "reactmin", "Reaction time, at least (ms)", "The shortest wait between a cue showing and doing it.",
 			() -> config.tinyReactMin, v -> config.tinyReactMin = (int) Math.round(v), 0, 2000);

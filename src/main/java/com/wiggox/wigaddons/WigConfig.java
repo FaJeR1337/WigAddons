@@ -117,6 +117,8 @@ public final class WigConfig {
 	/** How long each key is held, in milliseconds: the jump, the punch, and the sneak (the not jumping and not sneaking are held for the same time). */
 	public int tinyJumpHold = 250;
 	public int tinyPunchHold = 150;
+	/** The punch comes this many milliseconds after the cue shows (not after the reaction time), so it lands about when the jump does. */
+	public int tinyPunchDelay = 900;
 	public int tinySneakHold = 300;
 	public int tinyReactMin = 300;
 	public int tinyReactMax = 300;
@@ -457,6 +459,7 @@ public final class WigConfig {
 		ritualEchoOfEssence = Math.max(0, Math.min(10, ritualEchoOfEssence));
 		ritualEchoOfEchoes = Math.max(0, Math.min(10, ritualEchoOfEchoes));
 		tinyJumpHold = Math.max(50, Math.min(3000, tinyJumpHold));
+		tinyPunchDelay = Math.max(0, Math.min(5000, tinyPunchDelay));
 		tinyPunchHold = Math.max(50, Math.min(3000, tinyPunchHold));
 		tinySneakHold = Math.max(50, Math.min(3000, tinySneakHold));
 		tinyReactMin = Math.max(0, Math.min(2000, tinyReactMin));
