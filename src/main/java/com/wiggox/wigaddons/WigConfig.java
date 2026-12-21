@@ -110,6 +110,10 @@ public final class WigConfig {
 	public int ritualMaxOrderSize = 640;
 	/** The sacrifice loop crafts more boots (/viewrecipe, then the Supercraft button) when it runs out of them, of the dragon named next. */
 	public boolean ritualCraft = false;
+	/** Tiny Dancer does the jumps, sneaks and punches the cues ask for (the player moves around), after a reaction time between these many milliseconds. */
+	public boolean tinyDancerOn = false;
+	public int tinyReactMin = 400;
+	public int tinyReactMax = 400;
 	/** Claim the filled dragon fragment buy orders by itself while the Bazaar orders menu is open. */
 	public boolean ritualClaim = false;
 	public String ritualDragon = "Holy";
@@ -446,6 +450,8 @@ public final class WigConfig {
 		ritualEssenceOfDragons = Math.max(0, Math.min(10, ritualEssenceOfDragons));
 		ritualEchoOfEssence = Math.max(0, Math.min(10, ritualEchoOfEssence));
 		ritualEchoOfEchoes = Math.max(0, Math.min(10, ritualEchoOfEchoes));
+		tinyReactMin = Math.max(0, Math.min(2000, tinyReactMin));
+		tinyReactMax = Math.max(tinyReactMin, Math.min(2000, tinyReactMax));
 		ritualMaxOrderSize = Math.max(0, Math.min(71_680, ritualMaxOrderSize));
 		if (!(ritualMinProfit >= 0 && ritualMinProfit <= 1e12)) {
 			ritualMinProfit = d.ritualMinProfit;

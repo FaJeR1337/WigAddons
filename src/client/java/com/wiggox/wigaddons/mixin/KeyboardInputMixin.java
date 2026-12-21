@@ -22,4 +22,18 @@ public abstract class KeyboardInputMixin extends ClientInput {
 			this.moveVector = strafe == 0 && forward == 0 ? Vec2.ZERO : new Vec2(strafe, forward).normalized();
 		}
 	}
+
+	/** Tiny Dancer: only the jump and the sneak are taken over; the player's own movement stays. */
+	@Inject(method = "tick", at = @At("TAIL"))
+	private void wigaddons$tinyDancer(CallbackInfo ci) {
+		if (Runner.wantsInput()) {
+			return;
+		}
+		Boolean jump = com.wiggox.wigaddons.TinyDancer.jumpOverride();
+		Boolean sneak = com.wiggox.wigaddons.TinyDancer.sneakOverride();
+		if (jump != null || sneak != null) {
+			Input old = this.keyPresses;
+			this.keyPresses = new Input(old.forward(), old.backward(), old.left(), old.right(), jump != null ? jump : old.jump(), sneak != null ? sneak : old.shift(), old.sprint());
+		}
+	}
 }

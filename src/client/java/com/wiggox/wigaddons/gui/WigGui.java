@@ -178,6 +178,7 @@ public final class WigGui {
 			new DynCategory("autoclicker", "Autoclicker", "Clicks for you while a key is held."),
 			new DynCategory("ritual", "Ritual Altar", "Buying dragon fragments, crafting boots and sacrificing them."),
 			new DynCategory("safari", "Critter Safari", "Helpers for the Critter Safari: finds, highlights, checklist and timers."),
+			new DynCategory("tiny", "Tiny Dancer", "The Mirrorverse rhythm minigame: does the jumps, sneaks and punches for you."),
 			new DynCategory("hud", "HUD", "The running route and its timer."),
 			new DynCategory("safety", "Safety", "Macro checks."));
 		fillAll();
@@ -211,6 +212,7 @@ public final class WigGui {
 				case "autoclicker" -> fillAutoclicker(category);
 				case "ritual" -> fillRitual(category);
 				case "safari" -> fillSafari(category);
+				case "tiny" -> fillTiny(category);
 				case "hud" -> fillHud(category);
 				case "safety" -> fillSafety(category);
 				default -> {
@@ -352,6 +354,23 @@ public final class WigGui {
 			setter.accept(v);
 			com.wiggox.wigaddons.safari.ModConfig.INSTANCE.save();
 		});
+	}
+
+	private static void fillTiny(DynCategory category) {
+		reset(category);
+		OptionBuilder b = new OptionBuilder(category, CONFIG);
+		WigConfig config = WigState.config;
+		b.toggle("main", "Main Toggle", "Does what the cues ask: jump, sneak and punch, and not jumping, not sneaking and not punching. You move around yourself.",
+			() -> config.tinyDancerOn, v -> {
+				config.tinyDancerOn = v;
+				WigState.saveConfig();
+			});
+		b.section("humanization", "Humanization delays");
+		followNumber(b, "reactmin", "Reaction time, at least (ms)", "The shortest wait between a cue showing and doing it.",
+			() -> config.tinyReactMin, v -> config.tinyReactMin = (int) Math.round(v), 0, 2000);
+		followNumber(b, "reactmax", "Reaction time, at most (ms)", "The longest wait between a cue showing and doing it.",
+			() -> config.tinyReactMax, v -> config.tinyReactMax = (int) Math.round(v), 0, 2000);
+		b.endSection();
 	}
 
 	private static void fillSafari(DynCategory category) {

@@ -55,6 +55,133 @@ public final class TinyDancer {
 		if (capturing) {
 			log(kind, describe(text));
 		}
+		if (kind.equals("TITLE") || kind.equals("SUBTITLE")) {
+			cueSeen(text.getString());
+		}
+	}
+
+	// --- Doing what the cues ask ---
+
+	private static String buffer = "";
+	private static long bufferAt;
+	private static TinyCue pending;
+	private static long actAt;
+	private static long lastCueAt;
+	private static Boolean sneakHold;
+	private static boolean jumpOff;
+	private static int jumpTicks;
+	private static boolean punchDown;
+
+	/** A title or a subtitle arrived: if it (alone, or with the one before it, the title and subtitle of one cue) is a cue, it is to be done in a moment. */
+	private static void cueSeen(String text) {
+		if (!WigState.config.tinyDancerOn || !inMirrorverse || text == null || text.isBlank()) {
+			return;
+		}
+		long now = System.currentTimeMillis();
+		TinyCue cue = TinyCue.parse(text);
+		if (cue == null) {
+			// the other half of a cue split over the title and the subtitle
+			String joined = now - bufferAt < 600 ? buffer + " and " + text : text;
+			cue = TinyCue.parse(joined);
+			buffer = text;
+			bufferAt = now;
+		} else {
+			buffer = text;
+			bufferAt = now;
+		}
+		if (cue == null) {
+			return;
+		}
+		pending = cue;
+		lastCueAt = now;
+		var config = WigState.config;
+		actAt = now + config.tinyReactMin + (long) (Math.random() * (config.tinyReactMax - config.tinyReactMin + 1));
+	}
+
+	/** The jump the cue asks for: true for a press, false for not jumping, null for whatever the player does. */
+	public static Boolean jumpOverride() {
+		if (!WigState.config.tinyDancerOn) {
+			return null;
+		}
+		if (jumpTicks > 0) {
+			return Boolean.TRUE;
+		}
+		return jumpOff ? Boolean.FALSE : null;
+	}
+
+	public static Boolean sneakOverride() {
+		return WigState.config.tinyDancerOn ? sneakHold : null;
+	}
+
+	private static boolean inMirrorverse;
+	private static int sidebarTicks;
+
+	/** Whether the scoreboard's side panel names the Mirrorverse. Looked at once a second. */
+	private static boolean sidebarHasMirrorverse(Minecraft mc) {
+		if (mc.level == null) {
+			return false;
+		}
+		net.minecraft.world.scores.Scoreboard board = mc.level.getScoreboard();
+		net.minecraft.world.scores.Objective objective = board.getDisplayObjective(net.minecraft.world.scores.DisplaySlot.SIDEBAR);
+		if (objective == null) {
+			return false;
+		}
+		for (net.minecraft.world.scores.PlayerScoreEntry entry : board.listPlayerScores(objective)) {
+			net.minecraft.world.scores.PlayerTeam team = board.getPlayersTeam(entry.owner());
+			String text = net.minecraft.world.scores.PlayerTeam.formatNameForTeam(team, Component.literal(entry.owner())).getString();
+			if (text.toLowerCase(java.util.Locale.ROOT).contains("mirrorverse")) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private static void act(Minecraft mc) {
+		if (sidebarTicks-- <= 0) {
+			sidebarTicks = 20;
+			inMirrorverse = sidebarHasMirrorverse(mc);
+		}
+		if (!inMirrorverse) {
+			// not in the Mirrorverse: nothing is held, nothing is waiting
+			pending = null;
+			sneakHold = null;
+			jumpOff = false;
+		}
+		if (punchDown) {
+			mc.options.keyAttack.setDown(false);
+			punchDown = false;
+		}
+		if (jumpTicks > 0) {
+			jumpTicks--;
+		}
+		long now = System.currentTimeMillis();
+		if (!WigState.config.tinyDancerOn) {
+			pending = null;
+			sneakHold = null;
+			jumpOff = false;
+			return;
+		}
+		// the minigame is over when the cues stop
+		if (lastCueAt != 0 && now - lastCueAt > 6000) {
+			sneakHold = null;
+			jumpOff = false;
+			lastCueAt = 0;
+		}
+		if (pending == null || now < actAt) {
+			return;
+		}
+		TinyCue cue = pending;
+		pending = null;
+		sneakHold = cue.sneak();
+		jumpOff = Boolean.FALSE.equals(cue.jump());
+		if (Boolean.TRUE.equals(cue.jump())) {
+			jumpTicks = 2;
+		}
+		if (Boolean.TRUE.equals(cue.punch()) && Compat.screen(mc) == null) {
+			mc.options.keyAttack.setDown(true);
+			net.minecraft.client.KeyMapping.click(com.mojang.blaze3d.platform.InputConstants.getKey(mc.options.keyAttack.saveString()));
+			punchDown = true;
+		}
 	}
 
 	/** The text with the colour of each part, like "Jump{#55FF55}". */
@@ -119,6 +246,7 @@ public final class TinyDancer {
 	}
 
 	private static void tick(Minecraft mc) {
+		act(mc);
 		if (!capturing || mc.player == null || mc.level == null) {
 			return;
 		}
