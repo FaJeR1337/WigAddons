@@ -365,6 +365,11 @@ public final class WigGui {
 				config.tinyDancerOn = v;
 				WigState.saveConfig();
 			});
+		b.toggle("scoreboardcheck", "Scoreboard check", "Only works while the scoreboard says Mirrorverse. Turn it off to work anywhere.",
+			() -> config.tinyScoreboardCheck, v -> {
+				config.tinyScoreboardCheck = v;
+				WigState.saveConfig();
+			});
 		b.section("humanization", "Humanization delays");
 		followNumber(b, "reactmin", "Reaction time, at least (ms)", "The shortest wait between a cue showing and doing it.",
 			() -> config.tinyReactMin, v -> config.tinyReactMin = (int) Math.round(v), 0, 2000);

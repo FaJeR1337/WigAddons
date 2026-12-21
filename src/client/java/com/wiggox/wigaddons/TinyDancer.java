@@ -227,7 +227,7 @@ public final class TinyDancer {
 	private static void act(Minecraft mc) {
 		if (sidebarTicks-- <= 0) {
 			sidebarTicks = 20;
-			inMirrorverse = sidebarHasMirrorverse(mc);
+			inMirrorverse = !WigState.config.tinyScoreboardCheck || sidebarHasMirrorverse(mc);
 		}
 		if (!inMirrorverse) {
 			// not in the Mirrorverse: nothing is held, nothing is waiting

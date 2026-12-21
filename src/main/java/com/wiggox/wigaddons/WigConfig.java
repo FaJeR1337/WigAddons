@@ -112,6 +112,8 @@ public final class WigConfig {
 	public boolean ritualCraft = false;
 	/** Tiny Dancer does the jumps, sneaks and punches the cues ask for (the player moves around), after a reaction time between these many milliseconds. */
 	public boolean tinyDancerOn = false;
+	/** Only work while the scoreboard says Mirrorverse; off, it works anywhere. */
+	public boolean tinyScoreboardCheck = true;
 	public int tinyReactMin = 300;
 	public int tinyReactMax = 300;
 	/** Claim the filled dragon fragment buy orders by itself while the Bazaar orders menu is open. */
