@@ -98,6 +98,13 @@ public final class TinyDancer {
 		if (cue == null) {
 			return;
 		}
+		// a cue that is only "Punch!" is not acted on: punching again right after the combined cue's punch is "punching too much"
+		if (Boolean.TRUE.equals(cue.punch()) && cue.jump() == null && cue.sneak() == null) {
+			if (capturing) {
+				log("CUE", "only a punch: ignored");
+			}
+			return;
+		}
 		pending = cue;
 		// a punch still waiting for the last cue is not wanted any more
 		punchWaiting = false;

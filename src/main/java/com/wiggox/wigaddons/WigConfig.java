@@ -118,7 +118,7 @@ public final class WigConfig {
 	public int tinyJumpHold = 250;
 	public int tinyPunchHold = 150;
 	/** The punch comes this many milliseconds after the cue shows (not after the reaction time), so it lands about when the jump does. */
-	public int tinyPunchDelay = 500;
+	public int tinyPunchDelay = 700;
 	public int tinySneakHold = 300;
 	public int tinyReactMin = 300;
 	public int tinyReactMax = 300;
