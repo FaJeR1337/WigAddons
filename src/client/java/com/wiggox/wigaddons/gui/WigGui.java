@@ -11,15 +11,12 @@ import com.wiggox.wigaddons.Waypoint;
 import com.wiggox.wigaddons.WigCommands;
 import com.wiggox.wigaddons.WigConfig;
 import com.wiggox.wigaddons.WigState;
-import io.github.notenoughupdates.moulconfig.common.IMinecraft;
-import io.github.notenoughupdates.moulconfig.gui.MoulConfigEditor;
-import io.github.notenoughupdates.moulconfig.gui.editors.GuiOptionEditorAccordion;
-import io.github.notenoughupdates.moulconfig.processor.ProcessedCategory;
-import io.github.notenoughupdates.moulconfig.processor.ProcessedOption;
+import com.wiggox.wigaddons.ui.Page;
+import com.wiggox.wigaddons.ui.PageBuilder;
+import com.wiggox.wigaddons.ui.WigScreen;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -35,20 +32,16 @@ import net.minecraft.world.phys.HitResult;
  * open sections and the selected tab.
  */
 public final class WigGui {
-	private static final WigGuiConfig CONFIG = new WigGuiConfig();
 	private static final long CONFIRM_MILLIS = 10_000;
 	private static final String PATTERN_SEPARATOR = " ;; ";
-
-	/** Development only (see SmokeTest): start with every section open. */
-	public static boolean expandAll;
 
 	/** The tabs inside each route, in order, and which one each route was last showing. */
 	private static final String[] TAB_IDS = {"general", "waypoints", "movement", "humanize", "display"};
 	private static final String[] TAB_LABELS = {"General", "Waypoints", "Movement", "Humanize", "Display"};
 	private static final java.util.Map<String, String> ROUTE_TABS = new java.util.HashMap<>();
 
-	private static MoulConfigEditor<WigGuiConfig> shown;
-	private static List<DynCategory> categories;
+	private static WigScreen shown;
+	private static List<Page> categories;
 	/** What is typed in the "new route" box. */
 	private static String newRouteName = "";
 	private static String pendingDelete;
@@ -62,142 +55,77 @@ public final class WigGui {
 		open(null);
 	}
 
-	/** Every tick: remembers which tab the settings screen is on, so it opens there next time. */
-	public static void tick() {
-		if (shown == null || categories == null) {
-			return;
-		}
-		String selected = shown.getSelectedCategory();
-		if (selected == null || selected.equals(WigState.config.guiLastTab)) {
-			return;
-		}
-		for (DynCategory category : categories) {
-			if (category.getIdentifier().equals(selected)) {
-				WigState.config.guiLastTab = selected;
-				WigState.saveConfig();
-				return;
-			}
-		}
-	}
-
-	/** Opens the settings screen on the tab with this id (or the first one if there is no such tab). */
+	/** Opens the settings screen on the tab with this id (or on the one it was left on, or the first). */
 	public static void open(String categoryId) {
-		show();
-		if (categoryId == null && WigState.config.guiLastTab != null && !WigState.config.guiLastTab.isBlank()) {
-			categoryId = WigState.config.guiLastTab; // back where it was left
+		makePages();
+		String id = categoryId;
+		if (id == null && WigState.config.guiLastTab != null && !WigState.config.guiLastTab.isBlank()) {
+			id = WigState.config.guiLastTab; // back where it was left
 		}
-		if (categoryId != null) {
-			for (DynCategory category : categories) {
-				if (category.getIdentifier().equals(categoryId)) {
-					shown.setSelectedCategory(category);
-				}
+		int index = 0;
+		for (int i = 0; i < categories.size(); i++) {
+			if (categories.get(i).id().equals(id)) {
+				index = i;
 			}
 		}
-	}
-
-	/** Development only (see SmokeTest): switches a route to one of its tabs. */
-	public static void smokeTab(String route, String tab) {
-		ROUTE_TABS.put(route, tab);
-		refresh(null);
-	}
-
-	/** Development only (see SmokeTest): shows a tab with every section open, scrolled to the option at the given path. */
-	public static void smokeStep(String categoryId, String focusPath) {
-		if (shown == null) {
-			return;
-		}
-		ProcessedCategory category = shown.getAllCategories().get(categoryId);
-		if (category == null) {
-			return;
-		}
-		shown.setSelectedCategory(category);
-		// only the section being looked at (and the ones around it) stay open, so it is near the top
-		for (ProcessedOption option : category.getOptions()) {
-			if (option.getEditor() instanceof GuiOptionEditorAccordion accordion) {
-				String path = option.getPath();
-				accordion.setToggled(focusPath.equals(path) || focusPath.startsWith(path + "."));
-			}
-		}
-		for (ProcessedOption option : category.getOptions()) {
-			if (option.getPath().equals(focusPath)) {
-				shown.scrollOptionIntoView(option, 0);
-			}
-		}
+		String version = net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer("wigaddons")
+			.map(m -> m.getMetadata().getVersion().getFriendlyString()).orElse("");
+		shown = new WigScreen(version + " by Wiggox", categories, index, WigGui::fillAll, tab -> {
+			WigState.config.guiLastTab = tab;
+			WigState.saveConfig();
+		});
+		com.wiggox.wigaddons.Compat.setScreen(Minecraft.getInstance(), shown);
 	}
 
 	/**
 	 * Fills the rows in again in the screen that is already open, keeping the selected tab, the open sections and the
-	 * scroll position, so a change looks like a change and not like the screen being closed and opened again. The
-	 * option with this path (if any) is scrolled into view.
+	 * scroll position. The row with this path ("tab id.row key"), if any, is scrolled to.
 	 */
 	private static void refresh(String focusPath) {
 		if (shown == null || categories == null) {
-			show();
+			open();
 			return;
 		}
-		Set<String> openSections = new HashSet<>();
-		for (DynCategory category : categories) {
-			for (DynOption option : category.options) {
-				if (option.editor instanceof GuiOptionEditorAccordion accordion && accordion.getToggled()) {
-					openSections.add(option.getPath());
-				}
+		shown.rebuild();
+		if (focusPath != null) {
+			int dot = focusPath.indexOf('.');
+			if (dot > 0) {
+				shown.scrollTo(focusPath.substring(0, dot), focusPath.substring(dot + 1));
 			}
-		}
-		fillAll();
-		DynOption focus = null;
-		for (DynCategory category : categories) {
-			for (DynOption option : category.options) {
-				option.editor.activeConfigGUI = shown;
-				if (option.editor instanceof GuiOptionEditorAccordion accordion && (expandAll || openSections.contains(option.getPath()))) {
-					accordion.setToggled(true);
-				}
-				if (option.getPath().equals(focusPath)) {
-					focus = option;
-				}
-			}
-		}
-		shown.updateSearchResults(true);
-		if (focus != null) {
-			shown.scrollOptionIntoView(focus, 0);
 		}
 	}
 
-	/** Opens a new settings screen. */
-	private static void show() {
-		categories = List.of(
-			new DynCategory("about", "About", "What WigAddons is."),
-			new DynCategory("list", "Routes", "Run one of your routes."),
-			new DynCategory("routes", "Edit Routes", "Your routes and how they are set up."),
-			new DynCategory("hunt", "Hunt", "Hunting mobs with /wig kill."),
-			new DynCategory("zealots", "Zealots", "/wig zealots"),
-			new DynCategory("fishing", "Fishing", "Trophy fishing with /wig trophy."),
-			new DynCategory("jerry", "Jerry", "Jerries."),
-			new DynCategory("experimentation", "Exp. Table", "The Experimentation table."),
-			new DynCategory("tablist", "Custom colours", "Your own name and level in the player list, chat and over your head."),
-			new DynCategory("autoclicker", "Autoclicker", "Clicks for you while a key is held."),
-			new DynCategory("ritual", "Ritual Altar", "Buying dragon fragments, crafting boots and sacrificing them."),
-			new DynCategory("safari", "Critter Safari", "Helpers for the Critter Safari: finds, highlights, checklist and timers."),
-			new DynCategory("tiny", "Tiny Dancer", "The Mirrorverse rhythm minigame: does the jumps, sneaks and punches for you."),
-			new DynCategory("hud", "HUD", "The running route and its timer."),
-			new DynCategory("safety", "Safety", "Macro checks."));
-		fillAll();
-		if (expandAll) {
-			for (DynCategory category : categories) {
-				for (DynOption option : category.options) {
-					if (option.editor instanceof GuiOptionEditorAccordion accordion) {
-						accordion.setToggled(true);
-					}
-				}
-			}
+	/** Development only (see SmokeTest): opens every section, for the pictures. */
+	public static void smokeExpand() {
+		if (categories != null) {
+			WigScreen.openAll(categories);
 		}
-		LinkedHashMap<String, DynCategory> byId = ProcessedCategory.collect(categories);
-		shown = new MoulConfigEditor<>(byId, CONFIG);
-		IMinecraft.INSTANCE.openWrappedScreen(shown);
+	}
+
+	/** Makes the tabs. */
+	private static void makePages() {
+		categories = List.of(
+			new Page("about", "About", "What WigAddons is."),
+			new Page("list", "Routes", "Run one of your routes."),
+			new Page("routes", "Edit Routes", "Your routes and how they are set up."),
+			new Page("hunt", "Hunt", "Hunting mobs with /wig kill."),
+			new Page("zealots", "Zealots", "/wig zealots"),
+			new Page("fishing", "Fishing", "Trophy fishing with /wig trophy."),
+			new Page("jerry", "Jerry", "Jerries."),
+			new Page("experimentation", "Exp. Table", "The Experimentation table."),
+			new Page("tablist", "Custom colours", "Your own name and level in the player list, chat and over your head."),
+			new Page("autoclicker", "Autoclicker", "Clicks for you while a key is held."),
+			new Page("ritual", "Ritual Altar", "Buying dragon fragments, crafting boots and sacrificing them."),
+			new Page("safari", "Critter Safari", "Helpers for the Critter Safari: finds, highlights, checklist and timers."),
+			new Page("tiny", "Tiny Dancer", "The Mirrorverse rhythm minigame: does the jumps, sneaks and punches for you."),
+			new Page("hud", "HUD", "The running route and its timer."),
+			new Page("safety", "Safety", "Macro checks."));
+		fillAll();
 	}
 
 	private static void fillAll() {
-		for (DynCategory category : categories) {
-			switch (category.getIdentifier()) {
+		for (Page category : categories) {
+			switch (category.id()) {
 				case "about" -> fillAbout(category);
 				case "list" -> fillList(category);
 				case "routes" -> fillRoutes(category);
@@ -219,25 +147,24 @@ public final class WigGui {
 		}
 	}
 
-	private static void reset(DynCategory category) {
-		category.options.clear();
-		category.accordionAnchors.clear();
+	private static void reset(Page category) {
+		category.clear();
 	}
 
 	// ---- About ----
 
 	/** Nothing in here yet: the tab is kept for later. */
-	private static void fillAbout(DynCategory category) {
+	private static void fillAbout(Page category) {
 		reset(category);
 		// one blank line, so the screen doesn't say "No options found"
-		new OptionBuilder(category, CONFIG).info("blank", " ", " ");
+		new PageBuilder(category).info("blank", " ", " ");
 	}
 
 	// ---- Routes (to run) ----
 
-	private static void fillList(DynCategory category) {
+	private static void fillList(Page category) {
 		reset(category);
-		OptionBuilder b = new OptionBuilder(category, CONFIG);
+		PageBuilder b = new PageBuilder(category);
 		boolean any = false;
 		for (String name : WigState.routeNames()) {
 			Route route = WigState.route(name);
@@ -247,9 +174,8 @@ public final class WigGui {
 			}
 			any = true;
 			int count = route.waypoints().size();
-			b.custom("run." + name, name, count + (count == 1 ? " waypoint" : " waypoints") + ", radius " + trim(route.radius()),
-				String.class, () -> "", v -> true,
-				(option, config) -> new RouteRowEditor(option, () -> RouteIcons.stack(route.icon()), () -> run(route, false), () -> run(route, true)));
+			b.routeRow("run." + name, name, count + (count == 1 ? " waypoint" : " waypoints") + ", radius " + trim(route.radius()),
+				() -> RouteIcons.itemStack(route.icon()), () -> run(route, false), () -> run(route, true));
 		}
 		if (!any) {
 			b.info("none", "No routes yet", "Make a route under Edit Routes and add waypoints to it. Finished routes show up here.");
@@ -257,7 +183,7 @@ public final class WigGui {
 	}
 
 	/** A number setting as a text field (fractions get cut off in the slider's small box). */
-	private static void followNumber(OptionBuilder b, String key, String name, String description,
+	private static void followNumber(PageBuilder b, String key, String name, String description,
 		java.util.function.DoubleSupplier getter, java.util.function.DoubleConsumer setter, double min, double max) {
 		b.text(key, name, description, () -> trim(getter.getAsDouble()), v -> {
 			Double parsed = parseOptional(v);
@@ -270,9 +196,9 @@ public final class WigGui {
 
 	// ---- HUD ----
 
-	private static void fillTabList(DynCategory category) {
+	private static void fillTabList(Page category) {
 		reset(category);
-		OptionBuilder b = new OptionBuilder(category, CONFIG);
+		PageBuilder b = new PageBuilder(category);
 		WigConfig config = WigState.config;
 		b.section("level", "Custom Level");
 		b.toggle("custom", "Custom Level", "Draws your own level, the [167], in the player list, in chat and over your head, in the colours below, whatever colour the server gives it and whatever the level. Only you see it.",
@@ -310,7 +236,7 @@ public final class WigGui {
 		b.endSection();
 	}
 
-	private static void safariToggle(OptionBuilder b, String key, String name, String description, java.util.function.BooleanSupplier getter,
+	private static void safariToggle(PageBuilder b, String key, String name, String description, java.util.function.BooleanSupplier getter,
 		java.util.function.Consumer<Boolean> setter) {
 		b.toggle(key, name, description, getter::getAsBoolean, v -> {
 			setter.accept(v);
@@ -318,9 +244,9 @@ public final class WigGui {
 		});
 	}
 
-	private static void fillTiny(DynCategory category) {
+	private static void fillTiny(Page category) {
 		reset(category);
-		OptionBuilder b = new OptionBuilder(category, CONFIG);
+		PageBuilder b = new PageBuilder(category);
 		WigConfig config = WigState.config;
 		b.toggle("main", "Main Toggle", "Does what the cues ask: jump, sneak and punch, and not jumping, not sneaking and not punching. You move around yourself.",
 			() -> config.tinyDancerOn, v -> {
@@ -341,9 +267,9 @@ public final class WigGui {
 			() -> config.tinyReaction, v -> config.tinyReaction = (int) Math.round(v), 0, 2000);
 	}
 
-	private static void fillSafari(DynCategory category) {
+	private static void fillSafari(Page category) {
 		reset(category);
-		OptionBuilder b = new OptionBuilder(category, CONFIG);
+		PageBuilder b = new PageBuilder(category);
 		var c = com.wiggox.wigaddons.safari.ModConfig.INSTANCE;
 		b.section("finds", "Finds");
 		safariToggle(b, "floor", "Floor drops", "Boxes the floor drops through walls, in the quadrant you are in.", () -> c.floorDropsEnabled, v -> {
@@ -431,9 +357,9 @@ public final class WigGui {
 		b.endSection();
 	}
 
-	private static void fillRitual(DynCategory category) {
+	private static void fillRitual(Page category) {
 		reset(category);
-		OptionBuilder b = new OptionBuilder(category, CONFIG);
+		PageBuilder b = new PageBuilder(category);
 		WigConfig config = WigState.config;
 		b.button("calculate", "Profit calculator", "Works out, from live Bazaar prices, what buying each dragon's fragments, crafting its boots and sacrificing them at the Draconic Altar earns. Same as /wig ritual.", "Calculate", () -> {
 			com.wiggox.wigaddons.Compat.setScreen(Minecraft.getInstance(), null);
@@ -518,9 +444,9 @@ public final class WigGui {
 		b.endSection();
 	}
 
-	private static void fillAutoclicker(DynCategory category) {
+	private static void fillAutoclicker(Page category) {
 		reset(category);
-		OptionBuilder b = new OptionBuilder(category, CONFIG);
+		PageBuilder b = new PageBuilder(category);
 		WigConfig config = WigState.config;
 		b.toggle("main", "Main Toggle", "",
 			() -> config.autoclickerOn, v -> {
@@ -557,9 +483,9 @@ public final class WigGui {
 		b.endSection();
 	}
 
-	private static void fillExperimentation(DynCategory category) {
+	private static void fillExperimentation(Page category) {
 		reset(category);
-		OptionBuilder b = new OptionBuilder(category, CONFIG);
+		PageBuilder b = new PageBuilder(category);
 		WigConfig config = WigState.config;
 		b.toggle("auto", "Auto Experiments", "Main Toggle",
 			() -> config.experimentsAuto, v -> {
@@ -578,9 +504,9 @@ public final class WigGui {
 			});
 	}
 
-	private static void fillJerry(DynCategory category) {
+	private static void fillJerry(Page category) {
 		reset(category);
-		OptionBuilder b = new OptionBuilder(category, CONFIG);
+		PageBuilder b = new PageBuilder(category);
 		WigConfig config = WigState.config;
 		b.toggle("kill", "Kill Jerries", "Will kill your jerries and prioritize them from other scripts running.",
 			() -> config.jerryKill, v -> {
@@ -594,9 +520,9 @@ public final class WigGui {
 			});
 	}
 
-	private static void fillFishing(DynCategory category) {
+	private static void fillFishing(Page category) {
 		reset(category);
-		OptionBuilder b = new OptionBuilder(category, CONFIG);
+		PageBuilder b = new PageBuilder(category);
 		WigConfig config = WigState.config;
 		b.button("start", "Trophy fishing", "Hold a fishing rod, face the water or lava and press Start (or type /wig trophy). It casts, waits for the bobber's name to change from the countdown to !!!, reels in a moment later and casts again. You stay where you are and the view stays as it is; moving more than half a block, a changed view, a changed hotbar slot or a teleport is a macro check, like in every other mode. /wig stop, a movement key or any screen ends it.", "Start", () -> {
 			com.wiggox.wigaddons.Compat.setScreen(Minecraft.getInstance(), null);
@@ -629,9 +555,9 @@ public final class WigGui {
 		b.endSection();
 	}
 
-	private static void fillHunt(DynCategory category) {
+	private static void fillHunt(Page category) {
 		reset(category);
-		OptionBuilder b = new OptionBuilder(category, CONFIG);
+		PageBuilder b = new PageBuilder(category);
 		WigConfig config = WigState.config;
 		b.toggle("leftclick", "Left click", "Attacks with the left mouse button instead of right clicking: for a sword, a mining tool or anything you hit with.",
 			() -> config.killLeftClick, v -> {
@@ -778,7 +704,7 @@ public final class WigGui {
 		followNumber(b, "margin", "Aim margin", "How much bigger than the mob's hitbox still counts as looking at it, in blocks.", () -> config.killAimMargin, v -> config.killAimMargin = v, 0, 2);
 	}
 
-	private static void zealotNumber(OptionBuilder b, String key, String name, String description,
+	private static void zealotNumber(PageBuilder b, String key, String name, String description,
 		java.util.function.DoubleSupplier getter, java.util.function.DoubleConsumer setter, double min, double max) {
 		b.text(key, name, description, () -> trim(getter.getAsDouble()), v -> {
 			Double parsed = parseOptional(v);
@@ -789,9 +715,9 @@ public final class WigGui {
 		});
 	}
 
-	private static void fillZealots(DynCategory category) {
+	private static void fillZealots(Page category) {
 		reset(category);
-		OptionBuilder b = new OptionBuilder(category, CONFIG);
+		PageBuilder b = new PageBuilder(category);
 		WigConfig config = WigState.zealots;
 		b.toggle("protectors", "Kill Protectors", "Kills End Stone Protectors when they spawn (requires /warp drag).",
 			() -> config.killProtectors, v -> {
@@ -901,9 +827,9 @@ public final class WigGui {
 		b.endSection();
 	}
 
-	private static void fillHud(DynCategory category) {
+	private static void fillHud(Page category) {
 		reset(category);
-		OptionBuilder b = new OptionBuilder(category, CONFIG);
+		PageBuilder b = new PageBuilder(category);
 		WigConfig config = WigState.config;
 		b.toggle("show", "Show HUD", "Shows a box with the running route's name and how long it has been running while a route runs.",
 			() -> config.showHud, v -> {
@@ -940,9 +866,9 @@ public final class WigGui {
 
 	// ---- Routes ----
 
-	private static void fillRoutes(DynCategory category) {
+	private static void fillRoutes(Page category) {
 		reset(category);
-		OptionBuilder b = new OptionBuilder(category, CONFIG);
+		PageBuilder b = new PageBuilder(category);
 		WigConfig config = WigState.config;
 
 		b.section("defaults", "Defaults for all routes");
@@ -977,18 +903,17 @@ public final class WigGui {
 		}
 	}
 
-	private static void routeSection(OptionBuilder b, Route route) {
+	private static void routeSection(PageBuilder b, Route route) {
 		String key = "route." + route.name();
 		String title = route.name() + " (" + route.waypoints().size() + (route.waypoints().size() == 1 ? " waypoint)" : " waypoints)");
-		b.section(key, title, (option, id) -> new RouteAccordionEditor(option, id, () -> RouteIcons.stack(route.icon())));
+		b.section(key, title, () -> RouteIcons.itemStack(route.icon()));
 
 		String tab = ROUTE_TABS.getOrDefault(route.name(), TAB_IDS[0]);
 		int selected = Math.max(0, Arrays.asList(TAB_IDS).indexOf(tab));
-		b.custom(key + ".tabs", "Section", "", String.class, () -> tab, v -> true,
-			(option, config) -> new TabBarEditor(option, TAB_LABELS, selected, i -> {
-				ROUTE_TABS.put(route.name(), TAB_IDS[i]);
-				refresh(null);
-			}));
+		b.tabs(key + ".tabs", TAB_LABELS, selected, i -> {
+			ROUTE_TABS.put(route.name(), TAB_IDS[i]);
+			refresh(null);
+		});
 
 		switch (tab) {
 			case "waypoints" -> waypointsSection(b, route, key);
@@ -997,28 +922,27 @@ public final class WigGui {
 			case "display" -> displaySection(b, route, key);
 			default -> {
 			String[] typedIcon = {route.icon()};
-		b.custom(key + ".icon", "Icon", "Type part of an item's name (pick, chest, diamond). The first match is shown beside Use; press Use to pick it. A whole item id is picked as you type; empty removes the icon.",
-			String.class, () -> typedIcon[0], v -> true, (option, config) -> new IconEditor(option,
-				Buttons.property(() -> typedIcon[0], v -> {
-					typedIcon[0] = v;
-					ItemSearch.Result r = RouteIcons.search(v);
-					if (v.isBlank()) {
-						route.setIcon("");
-						WigState.save(route);
-					} else if (r.exact()) {
-						route.setIcon(r.best());
-						WigState.save(route);
-					}
-				}),
-				() -> RouteIcons.stack(RouteIcons.search(typedIcon[0]).best()),
-				() -> {
-					ItemSearch.Result r = RouteIcons.search(typedIcon[0]);
-					if (r.best() != null) {
-						route.setIcon(r.best());
-						WigState.save(route);
-						refresh(null);
-					}
-				}));
+		b.iconPicker(key + ".icon", "Icon", "Type part of an item's name (pick, chest, diamond). The first match is shown beside Use; press Use to pick it. A whole item id is picked as you type; empty removes the icon.",
+			() -> typedIcon[0], v -> {
+				typedIcon[0] = v;
+				ItemSearch.Result r = RouteIcons.search(v);
+				if (v.isBlank()) {
+					route.setIcon("");
+					WigState.save(route);
+				} else if (r.exact()) {
+					route.setIcon(r.best());
+					WigState.save(route);
+				}
+			},
+			() -> RouteIcons.itemStack(RouteIcons.search(typedIcon[0]).best()),
+			() -> {
+				ItemSearch.Result r = RouteIcons.search(typedIcon[0]);
+				if (r.best() != null) {
+					route.setIcon(r.best());
+					WigState.save(route);
+					refresh(null);
+				}
+			});
 
 		b.button(key + ".edit", "Place waypoints", "Closes this screen. Right click blocks with an empty hand to add waypoints; /wig done leaves edit mode.", "Edit", () -> {
 				com.wiggox.wigaddons.Compat.setScreen(Minecraft.getInstance(), null);
@@ -1057,41 +981,39 @@ public final class WigGui {
 		WigCommands.startRoute(route, loop);
 	}
 
-	private static void waypointsSection(OptionBuilder b, Route route, String key) {
+	private static void waypointsSection(PageBuilder b, Route route, String key) {
 		String sectionPath = "routes." + key + ".tabs";
 		List<Waypoint> points = route.waypoints();
 		for (int i = 0; i < points.size(); i++) {
 			int index = i;
 			String rowKey = key + ".waypoint" + index;
 			String[] typed = {null};
-			b.custom(rowKey, "Waypoint " + (index + 1), "x y z of the block.",
-				String.class, () -> typed[0] != null ? typed[0] : points.get(index).format(), v -> true,
-				(option, config) -> new WaypointEditor(option,
-					Buttons.property(() -> typed[0] != null ? typed[0] : points.get(index).format(), v -> {
-						typed[0] = v;
-						Waypoint parsed = Waypoint.parse(v);
-						if (parsed != null) {
-							points.set(index, parsed);
-							WigState.save(route);
-						}
-					}),
-					() -> {
-						if (route.moveWaypoint(index, -1)) {
-							WigState.save(route);
-							refresh(null);
-						}
-					},
-					() -> {
-						if (route.moveWaypoint(index, 1)) {
-							WigState.save(route);
-							refresh(null);
-						}
-					},
-					() -> {
-						points.remove(index);
+			b.waypoint(rowKey, "Waypoint " + (index + 1), "x y z of the block.",
+				() -> typed[0] != null ? typed[0] : points.get(index).format(), v -> {
+					typed[0] = v;
+					Waypoint parsed = Waypoint.parse(v);
+					if (parsed != null) {
+						points.set(index, parsed);
+						WigState.save(route);
+					}
+				},
+				() -> {
+					if (route.moveWaypoint(index, -1)) {
 						WigState.save(route);
 						refresh(null);
-					}));
+					}
+				},
+				() -> {
+					if (route.moveWaypoint(index, 1)) {
+						WigState.save(route);
+						refresh(null);
+					}
+				},
+				() -> {
+					points.remove(index);
+					WigState.save(route);
+					refresh(null);
+				});
 		}
 		b.button(key + ".addLooking", "Add where I'm looking", "Adds the block you were looking at when you opened this screen as the last waypoint.", "Add",
 			() -> addWaypoint(route, true, sectionPath));
@@ -1124,7 +1046,7 @@ public final class WigGui {
 		}
 	}
 
-	private static void movementSection(OptionBuilder b, Route route, String key) {
+	private static void movementSection(PageBuilder b, Route route, String key) {
 		b.text(key + ".radius", "Radius", "How close to a waypoint the player gets before turning toward the next one, in blocks, from 0 to 32. 0 is the middle of the block.",
 			() -> trim(route.radius()), v -> {
 				Double parsed = parseOptional(v);
@@ -1169,7 +1091,7 @@ public final class WigGui {
 			});
 	}
 
-	private static void humanizeSection(OptionBuilder b, Route route, String key) {
+	private static void humanizeSection(PageBuilder b, Route route, String key) {
 		b.text(key + ".offset", "Aim offset", "How far from the middle of a waypoint's block, in blocks, the aim can land. 0 aims at the middle. Empty uses the default for all routes.",
 			() -> route.humanizeOffset() == null ? "" : trim(route.humanizeOffset()), v -> {
 				Double parsed = parseOptional(v);
@@ -1185,7 +1107,7 @@ public final class WigGui {
 			});
 	}
 
-	private static void displaySection(OptionBuilder b, Route route, String key) {
+	private static void displaySection(PageBuilder b, Route route, String key) {
 		b.toggle(key + ".show", "Show waypoints", "Draws this route's waypoints in the world.", route::showWaypoints, v -> {
 			route.setShowWaypoints(v);
 			WigState.save(route);
@@ -1218,9 +1140,9 @@ public final class WigGui {
 
 	// ---- Safety ----
 
-	private static void fillSafety(DynCategory category) {
+	private static void fillSafety(Page category) {
 		reset(category);
-		OptionBuilder b = new OptionBuilder(category, CONFIG);
+		PageBuilder b = new PageBuilder(category);
 		WigConfig config = WigState.config;
 
 		b.section("macro", "Macro checks");

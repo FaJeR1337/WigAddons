@@ -1,8 +1,6 @@
 package com.wiggox.wigaddons.gui;
 
 import com.wiggox.wigaddons.ItemSearch;
-import io.github.notenoughupdates.moulconfig.common.IItemStack;
-import io.github.notenoughupdates.moulconfig.platform.MoulConfigPlatform;
 import java.util.List;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
@@ -42,21 +40,6 @@ public final class RouteIcons {
 			return item == null ? ItemStack.EMPTY : new ItemStack(item);
 		} catch (RuntimeException e) {
 			return ItemStack.EMPTY;
-		}
-	}
-
-	/** The item to draw for an icon id (a whole id, as saved on the route), or an empty stack. */
-	static IItemStack stack(String id) {
-		if (id == null || id.isEmpty()) {
-			return MoulConfigPlatform.wrap(ItemStack.EMPTY);
-		}
-		Identifier key = Identifier.tryParse("minecraft:" + ItemSearch.normalise(id));
-		Item item = key == null ? null : BuiltInRegistries.ITEM.getOptional(key).orElse(null);
-		try {
-			return MoulConfigPlatform.wrap(item == null ? ItemStack.EMPTY : new ItemStack(item));
-		} catch (RuntimeException e) {
-			// items can't be made before a world is loaded (on the title screen); show no icon then
-			return MoulConfigPlatform.wrap(ItemStack.EMPTY);
 		}
 	}
 }
