@@ -148,6 +148,13 @@ public final class Runner {
 	private static int strafe;
 	private static int ticks;
 	private static int startSlot;
+	/** When the server last set the held slot. */
+	private static volatile long serverSlotAt = Long.MIN_VALUE / 2;
+
+	/** The server set the held slot (called from the packet handler). */
+	public static void onServerHeldSlot() {
+		serverSlotAt = System.nanoTime();
+	}
 	/** Where the view was left by the last frame: any other change is somebody else's. */
 	private static float expectedYaw;
 	private static float expectedPitch;
@@ -508,8 +515,15 @@ public final class Runner {
 		int slot = player.getInventory().getSelectedSlot();
 		if (slot != startSlot) {
 			startSlot = slot;
+			// the server moves the slot with a packet of its own; no packet means it was the player's scroll wheel or a hotbar key
+			boolean fromServer = System.nanoTime() - serverSlotAt < 300_000_000L;
 			if (expectTeleportTicks <= 0) { // a new world after a warp resets the held slot: not a check
-				macroCheck("The hotbar slot was changed");
+				if (fromServer) {
+					macroCheck("The hotbar slot was changed");
+				} else {
+					stop("you changed the hotbar slot");
+					return;
+				}
 			}
 		}
 

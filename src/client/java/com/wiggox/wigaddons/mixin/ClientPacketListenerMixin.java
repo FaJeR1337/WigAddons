@@ -3,6 +3,7 @@ package com.wiggox.wigaddons.mixin;
 import com.wiggox.wigaddons.Runner;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket;
 import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTimePacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
@@ -32,5 +33,11 @@ public abstract class ClientPacketListenerMixin {
 	@Inject(method = "setActionBarText", at = @At("HEAD"))
 	private void wigaddons$actionbar(ClientboundSetActionBarTextPacket packet, CallbackInfo ci) {
 		com.wiggox.wigaddons.TinyDancer.onTitle("ACTIONBAR", packet.text());
+	}
+
+	/** The server moved the held slot (a macro check, or a warp): that is not the player's own scroll or key. */
+	@Inject(method = "handleSetHeldSlot", at = @At("HEAD"))
+	private void wigaddons$heldSlot(ClientboundSetHeldSlotPacket packet, CallbackInfo ci) {
+		Runner.onServerHeldSlot();
 	}
 }
