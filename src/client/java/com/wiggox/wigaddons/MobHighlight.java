@@ -126,16 +126,19 @@ public final class MobHighlight {
 		if (!config.mobHighlightOn || mc.level == null || found.isEmpty()) {
 			return;
 		}
+		double pulse = 0.5 + 0.5 * Math.sin(System.currentTimeMillis() / 250.0);
 		for (Map.Entry<Integer, WigConfig.MobHighlightEntry> hit : found.entrySet()) {
 			Entity entity = mc.level.getEntity(hit.getKey());
 			if (entity == null || !entity.isAlive()) {
 				continue;
 			}
 			WigConfig.MobHighlightEntry mob = hit.getValue();
-			int colour = colour(mob.color);
-			int fill = (0x38 << 24) | (colour & 0xFFFFFF);
-			AABB box = entity.getBoundingBox().inflate(0.05);
-			var gizmo = config.mobHighlightFill ? Gizmos.cuboid(box, GizmoStyle.strokeAndFill(colour, 2.5F, fill)) : Gizmos.cuboid(box, GizmoStyle.stroke(colour, 2.5F));
+			int rgb = colour(mob.color) & 0xFFFFFF;
+			AABB box = entity.getBoundingBox().inflate(0.08);
+			var gizmo = config.mobHighlightFill
+				// a glow: a filled box that pulses brighter and dimmer (the game's own outline glow is not available here)
+				? Gizmos.cuboid(box, GizmoStyle.strokeAndFill(((0xB0 + (int) Math.round(pulse * 0x4F)) << 24) | rgb, 3.0F, ((0x30 + (int) Math.round(pulse * 0x50)) << 24) | rgb))
+				: Gizmos.cuboid(box, GizmoStyle.stroke(0xFF000000 | rgb, 2.5F));
 			if (mob.esp) {
 				gizmo.setAlwaysOnTop();
 			}

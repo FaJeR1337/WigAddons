@@ -266,7 +266,7 @@ public final class WigGui {
 				config.mobHighlightOn = v;
 				WigState.saveConfig();
 			});
-		b.toggle("fill", "Fill", "Tints the inside of the boxes too.",
+		b.toggle("fill", "Glow", "A glow around each mob: its box is filled and pulses brighter and dimmer, like the one on Hideyho. Off, only an outline is drawn.",
 			() -> config.mobHighlightFill, v -> {
 				config.mobHighlightFill = v;
 				WigState.saveConfig();
