@@ -21,6 +21,16 @@ import net.minecraft.util.FormattedCharSequence;
 public final class WigScreen extends Screen {
 	/** The sections that are open, as "page/key", kept when the screen is rebuilt or opened again. */
 	static final Set<String> OPEN = new HashSet<>();
+	/** The tab groups that are open. */
+	static final Set<String> OPEN_GROUPS = new HashSet<>();
+
+	/** One row of the tab list: a tab (page >= 0) or the header of a group, where it is (relative to the top of the list) and how tall. */
+	private record SideItem(int page, String group, int y, int h, float fade) {
+	}
+
+	private final List<SideItem> sideItems = new ArrayList<>();
+	private final java.util.Map<String, Float> groupAnim = new java.util.HashMap<>();
+	private int lastSelected = -1;
 
 	private final List<Page> pages;
 	private final Runnable refill;
@@ -48,6 +58,11 @@ public final class WigScreen extends Screen {
 	private int contentHeight;
 	private int sideTop;
 	private int sideBottom;
+	private long lastFrame;
+	private float openAnim;
+	private float pageAnim = 1;
+	private float markerY = -1;
+	private float tipAnim;
 
 	public WigScreen(String title, List<Page> pages, int selected, Runnable refill, Consumer<String> onSelect) {
 		super(Component.literal("WigAddons"));
@@ -56,6 +71,14 @@ public final class WigScreen extends Screen {
 		this.selected = Math.max(0, Math.min(pages.size() - 1, selected));
 		this.refill = refill;
 		this.onSelect = onSelect;
+		openGroupOfSelected();
+	}
+
+	private void openGroupOfSelected() {
+		String group = pages.get(selected).group;
+		if (group != null) {
+			OPEN_GROUPS.add(group);
+		}
 	}
 
 	@Override
@@ -80,6 +103,7 @@ public final class WigScreen extends Screen {
 				selected = i;
 			}
 		}
+		openGroupOfSelected();
 		int y = 0;
 		for (Entry entry : pages.get(selected).entries) {
 			if (entry.key.equals(key)) {
@@ -168,6 +192,9 @@ public final class WigScreen extends Screen {
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
 		extractTransparentBackground(g);
+		long now = System.nanoTime();
+		float dt = lastFrame == 0 ? 0.016f : Math.min(0.1f, (now - lastFrame) / 1_000_000_000f);
+		lastFrame = now;
 		ww = Math.min(width - 20, 620);
 		wh = Math.min(height - 16, 380);
 		wx = (width - ww) / 2;
@@ -181,56 +208,115 @@ public final class WigScreen extends Screen {
 			search.setResponder(v -> scrollTarget = 0);
 		}
 		hovered = null;
-		Ctx c = new Ctx(g, font, mouseX, mouseY, partialTick, this);
+		// the screen eases in: it grows from a little smaller while it fades up
+		float rate = 1f - (float) Math.exp(-14 * dt);
+		openAnim += (1f - openAnim) * rate;
+		if (openAnim > 0.995f) {
+			openAnim = 1f;
+		}
+		float scale = 0.95f + 0.05f * openAnim;
+		g.pose().pushMatrix();
+		g.pose().translate(width / 2f, height / 2f);
+		g.pose().scale(scale, scale);
+		g.pose().translate(-width / 2f, -height / 2f);
+		Ctx c = new Ctx(g, font, mouseX, mouseY, partialTick, dt, openAnim, this);
 
-		// the window and its edge
-		c.box(wx - 1, wy - 1, ww + 2, wh + 2, Theme.WINDOW, Theme.BORDER);
-		// header
-		c.rect(wx, wy, ww, Theme.HEADER_HEIGHT, Theme.HEADER);
-		c.rect(wx, wy + Theme.HEADER_HEIGHT - 1, ww, 1, Theme.BORDER);
-		g.text(font, "WigAddons", wx + 10, wy + 8, Theme.TEXT, false);
-		int after = wx + 10 + font.width("WigAddons ");
-		g.text(font, title, after, wy + 8, Theme.TEXT_DIM, false);
-		int searchW = 130;
-		int sx = wx + ww - searchW - 8;
-		c.box(sx, wy + 4, searchW, 16, searchFocused ? Theme.FIELD_FOCUS : Theme.FIELD, searchFocused ? Theme.ACCENT : Theme.BORDER);
-		search.setX(sx + 5);
-		search.setY(wy + 8);
-		search.setWidth(searchW - 10);
+		// the window: one dark rounded plate
+		c.rbox(wx - 1, wy - 1, ww + 2, wh + 2, Theme.RADIUS_BIG + 1, Theme.WINDOW, Theme.BORDER);
+		g.text(font, "WigAddons", wx + 14, wy + 10, c.col(Theme.TEXT), false);
+		int after = wx + 14 + font.width("WigAddons ");
+		g.text(font, title, after, wy + 10, c.col(Theme.TEXT_DIM), false);
+		int searchW = 134;
+		int sx = wx + ww - searchW - 10;
+		c.rbox(sx, wy + 6, searchW, 18, 5, searchFocused ? Theme.FIELD_FOCUS : Theme.FIELD, searchFocused ? Theme.ACCENT : Theme.BORDER);
+		search.setX(sx + 7);
+		search.setY(wy + 11);
+		search.setWidth(searchW - 14);
 		search.extractRenderState(g, mouseX, mouseY, partialTick);
 
-		// the tabs
-		sideTop = wy + Theme.HEADER_HEIGHT;
-		sideBottom = wy + wh;
-		c.rect(wx, sideTop, Theme.SIDEBAR_WIDTH, sideBottom - sideTop, Theme.SIDEBAR);
-		c.rect(wx + Theme.SIDEBAR_WIDTH, sideTop, 1, sideBottom - sideTop, Theme.BORDER);
+		// the tabs, on a card of their own: some of them in groups that open and close
+		sideTop = wy + Theme.HEADER_HEIGHT + 6;
+		sideBottom = wy + wh - 8;
+		int sideLeft = wx + 8;
+		c.rrect(sideLeft, sideTop, Theme.SIDEBAR_WIDTH, sideBottom - sideTop, Theme.RADIUS_BIG, Theme.SIDEBAR);
 		int rowH = 20;
-		int sideContent = pages.size() * rowH + 8;
+		layoutSide(c, rowH);
+		int sideContent = 8;
+		for (SideItem item : sideItems) {
+			sideContent += item.h;
+		}
 		float maxSide = Math.max(0, sideContent - (sideBottom - sideTop));
-		sideScrollTarget = Math.max(0, Math.min(maxSide, sideScrollTarget));
-		sideScroll = Row.approach(sideScroll, sideScrollTarget, 0.35f);
-		g.enableScissor(wx, sideTop, wx + Theme.SIDEBAR_WIDTH, sideBottom);
 		boolean searching = !query().isEmpty();
-		for (int i = 0; i < pages.size(); i++) {
-			int ry = sideTop + 4 + i * rowH - Math.round(sideScroll);
-			boolean on = i == selected && !searching;
-			boolean hover = mouseX >= wx && mouseX < wx + Theme.SIDEBAR_WIDTH && mouseY >= ry && mouseY < ry + rowH - 1 && mouseY >= sideTop && mouseY < sideBottom;
-			if (on) {
-				c.rect(wx + 4, ry, Theme.SIDEBAR_WIDTH - 8, rowH - 2, Theme.ACCENT_BG);
-				c.rect(wx + 4, ry, 2, rowH - 2, Theme.ACCENT);
-			} else if (hover) {
-				c.rect(wx + 4, ry, Theme.SIDEBAR_WIDTH - 8, rowH - 2, Theme.ROW);
+		// the lit tab slides from one to the next, and the list scrolls to keep it in view
+		int selectedY = 0;
+		int selectedH = rowH;
+		for (SideItem item : sideItems) {
+			if (item.page == selected) {
+				selectedY = item.y;
+				selectedH = Math.max(item.h, 1);
 			}
-			g.text(font, c.fit(pages.get(i).title, Theme.SIDEBAR_WIDTH - 24), wx + 14, ry + (rowH - 2 - 8) / 2, on ? Theme.TEXT : hover ? Theme.TEXT : Theme.TEXT_DIM, false);
+		}
+		if (lastSelected != selected) {
+			lastSelected = selected;
+			float viewH = sideBottom - sideTop;
+			if (selectedY + 4 < sideScrollTarget) {
+				sideScrollTarget = selectedY;
+			} else if (selectedY + rowH + 8 > sideScrollTarget + viewH) {
+				sideScrollTarget = selectedY + rowH + 8 - viewH;
+			}
+		}
+		sideScrollTarget = Math.max(0, Math.min(maxSide, sideScrollTarget));
+		sideScroll = c.ease(sideScroll, sideScrollTarget, 14);
+		float markerTarget = sideTop + 4 + selectedY - sideScroll;
+		markerY = markerY < 0 ? markerTarget : c.ease(markerY, markerTarget, 18);
+		g.enableScissor(sideLeft, sideTop, sideLeft + Theme.SIDEBAR_WIDTH, sideBottom);
+		if (!searching && selectedH > 2) {
+			c.rrect(sideLeft + 4, Math.round(markerY), Theme.SIDEBAR_WIDTH - 8, rowH - 2, 5, Theme.ACCENT_BG);
+			c.rrect(sideLeft + 4, Math.round(markerY) + 3, 2, rowH - 8, 1, Theme.ACCENT);
+		}
+		for (SideItem item : sideItems) {
+			if (item.h <= 0) {
+				continue;
+			}
+			int ry = sideTop + 4 + item.y - Math.round(sideScroll);
+			if (ry + rowH < sideTop || ry > sideBottom) {
+				continue;
+			}
+			boolean hover = mouseX >= sideLeft && mouseX < sideLeft + Theme.SIDEBAR_WIDTH && mouseY >= ry && mouseY < ry + rowH - 1 && mouseY >= sideTop && mouseY < sideBottom;
+			Ctx cc = item.fade >= 0.99f ? c : new Ctx(g, font, mouseX, mouseY, partialTick, dt, openAnim * item.fade, this);
+			if (item.page < 0) {
+				// the header of a group, with an arrow that turns
+				if (hover) {
+					c.rrect(sideLeft + 4, ry, Theme.SIDEBAR_WIDTH - 8, rowH - 2, 5, Theme.ROW);
+				}
+				float open = groupAnim.getOrDefault(item.group, 0f);
+				g.pose().pushMatrix();
+				g.pose().translate(sideLeft + 15.5f, ry + (rowH - 2) / 2f);
+				g.pose().rotate(open * (float) (Math.PI / 2));
+				int arrow = c.col(Theme.mix(Theme.TEXT_FAINT, Theme.ACCENT, open));
+				for (int k = 0; k < 4; k++) {
+					g.fill(-2 + k, -3 + k, -1 + k, 4 - k, arrow);
+				}
+				g.pose().popMatrix();
+				g.text(font, c.fit(item.group, Theme.SIDEBAR_WIDTH - 40), sideLeft + 24, ry + (rowH - 2 - 8) / 2, c.col(hover ? Theme.TEXT : Theme.TEXT_DIM), false);
+			} else {
+				boolean on = item.page == selected && !searching;
+				if (hover && !on) {
+					cc.rrect(sideLeft + 4, ry, Theme.SIDEBAR_WIDTH - 8, rowH - 2, 5, Theme.ROW);
+				}
+				int indent = pages.get(item.page).group != null ? 10 : 0;
+				g.text(font, c.fit(pages.get(item.page).title, Theme.SIDEBAR_WIDTH - 26 - indent), sideLeft + 14 + indent + (on ? 2 : 0), ry + (rowH - 2 - 8) / 2,
+					cc.col(on || hover ? Theme.TEXT : Theme.TEXT_DIM), false);
+			}
 		}
 		g.disableScissor();
 
-		// the rows
-		contentLeft = wx + Theme.SIDEBAR_WIDTH + 1;
-		contentRight = wx + ww;
+		// the rows, on a card
+		contentLeft = sideLeft + Theme.SIDEBAR_WIDTH + 6;
+		contentRight = wx + ww - 8;
 		contentTop = sideTop;
-		contentBottom = wy + wh;
-		c.rect(contentLeft, contentTop, contentRight - contentLeft, contentBottom - contentTop, Theme.PANEL);
+		contentBottom = sideBottom;
+		c.rrect(contentLeft, contentTop, contentRight - contentLeft, contentBottom - contentTop, Theme.RADIUS_BIG, Theme.PANEL);
 		List<Object> items = items();
 		int inner = 10;
 		int rowX = contentLeft + inner;
@@ -240,20 +326,24 @@ public final class WigScreen extends Screen {
 		for (Object item : items) {
 			total += (item instanceof Entry e ? e.height() + Theme.ROW_GAP : 18);
 		}
-		total += 8;
+		total += 10;
 		contentHeight = total;
 		float maxScroll = Math.max(0, total - (contentBottom - contentTop));
 		scrollTarget = Math.max(0, Math.min(maxScroll, scrollTarget));
-		scroll = Row.approach(scroll, scrollTarget, 0.3f);
-		g.enableScissor(contentLeft, contentTop, contentRight, contentBottom);
-		int y = contentTop + 8 - Math.round(scroll);
+		scroll = c.ease(scroll, scrollTarget, 14);
+		// a new tab fades and slides up into place
+		pageAnim = c.ease(pageAnim, 1f, 12);
+		float slideIn = (1f - pageAnim) * 12f;
+		Ctx rows = pageAnim >= 0.99f ? c : new Ctx(g, font, mouseX, mouseY, partialTick, dt, openAnim * pageAnim, this);
+		g.enableScissor(contentLeft + 2, contentTop + 2, contentRight - 2, contentBottom - 2);
+		int y = contentTop + 8 - Math.round(scroll) + Math.round(slideIn);
 		Page page = pages.get(selected);
 		if (searching) {
-			g.text(font, "Search results", rowX, y + 2, Theme.ACCENT, false);
-			g.text(font, "Everything that matches \"" + query() + "\"", rowX, y + 14, Theme.TEXT_FAINT, false);
+			g.text(font, "Search results", rowX, y + 2, rows.col(Theme.ACCENT), false);
+			g.text(font, "Everything that matches \"" + query() + "\"", rowX, y + 14, rows.col(Theme.TEXT_FAINT), false);
 		} else {
-			g.text(font, page.title, rowX, y + 2, Theme.ACCENT, false);
-			g.text(font, c.fit(page.description, rowW), rowX, y + 14, Theme.TEXT_FAINT, false);
+			g.text(font, page.title, rowX, y + 2, rows.col(Theme.ACCENT), false);
+			g.text(font, c.fit(page.description, rowW), rowX, y + 14, rows.col(Theme.TEXT_FAINT), false);
 		}
 		y += headerH;
 		for (Object item : items) {
@@ -265,38 +355,64 @@ public final class WigScreen extends Screen {
 					entry.ry = y;
 					entry.rw = rowW;
 					entry.rh = h;
-					if (entry instanceof Entries.Section section) {
-						section.height();
-					}
 				} else {
-					entry.render(c, rowX, y, rowW);
+					entry.render(rows, rowX, y, rowW);
 				}
 				y += h + Theme.ROW_GAP;
 			} else {
-				g.text(font, String.valueOf(item), rowX, y + 6, Theme.ACCENT, false);
+				g.text(font, String.valueOf(item), rowX, y + 6, rows.col(Theme.ACCENT), false);
 				y += 18;
 			}
 		}
 		if (items.isEmpty() && searching) {
-			g.text(font, "Nothing matches.", rowX, y + 4, Theme.TEXT_DIM, false);
+			g.text(font, "Nothing matches.", rowX, y + 4, rows.col(Theme.TEXT_DIM), false);
 		}
 		g.disableScissor();
 		// the scroll bar
 		if (maxScroll > 0) {
-			int trackH = contentBottom - contentTop - 8;
+			int trackH = contentBottom - contentTop - 16;
 			int barH = Math.max(18, Math.round(trackH * (trackH / (float) total)));
-			int barY = contentTop + 4 + Math.round((trackH - barH) * (scroll / maxScroll));
-			c.rect(contentRight - 5, contentTop + 4, 2, trackH, 0xFF1A1A24);
-			c.rect(contentRight - 5, barY, 2, barH, Theme.ACCENT_DIM);
+			int barY = contentTop + 8 + Math.round((trackH - barH) * (scroll / maxScroll));
+			c.rrect(contentRight - 7, barY, 3, barH, 1.5f, Theme.ACCENT_DIM);
 		}
 
-		// the tip
+		g.pose().popMatrix();
+
+		// the tip fades in once the mouse has rested on a row
 		if (hovered != lastHovered) {
 			lastHovered = hovered;
 			hoverSince = System.currentTimeMillis();
+			tipAnim = 0;
 		}
-		if (hovered != null && System.currentTimeMillis() - hoverSince > 350 && !hovered.description.isEmpty()) {
-			tip(c, hovered);
+		boolean showTip = hovered != null && System.currentTimeMillis() - hoverSince > 350 && !hovered.description.isEmpty();
+		tipAnim = c.ease(tipAnim, showTip ? 1f : 0f, 16);
+		if (showTip) {
+			tip(new Ctx(g, font, mouseX, mouseY, partialTick, dt, tipAnim, this), hovered);
+		}
+	}
+
+	/** Works out the rows of the tab list: the tabs, with a header before each group and the group's tabs shrinking away while it is closed. */
+	private void layoutSide(Ctx c, int rowH) {
+		sideItems.clear();
+		java.util.Set<String> seen = new HashSet<>();
+		int y = 0;
+		for (int i = 0; i < pages.size(); i++) {
+			String group = pages.get(i).group;
+			if (group == null) {
+				sideItems.add(new SideItem(i, null, y, rowH, 1f));
+				y += rowH;
+				continue;
+			}
+			float a = groupAnim.getOrDefault(group, OPEN_GROUPS.contains(group) ? 1f : 0f);
+			a = c.ease(a, OPEN_GROUPS.contains(group) ? 1f : 0f, 12);
+			groupAnim.put(group, a);
+			if (seen.add(group)) {
+				sideItems.add(new SideItem(-1, group, y, rowH, 1f));
+				y += rowH;
+			}
+			int h = Math.round(rowH * a);
+			sideItems.add(new SideItem(i, group, y, h, a));
+			y += h;
 		}
 	}
 
@@ -311,10 +427,10 @@ public final class WigScreen extends Screen {
 		int x = Math.min(c.mouseX + 12, width - w - 16);
 		int y = Math.min(c.mouseY + 14, height - h - 6);
 		c.g.nextStratum();
-		c.box(x - 4, y - 4, w + 12, h, Theme.TOOLTIP_BG, Theme.ACCENT_DIM);
+		c.rbox(x - 5, y - 4, w + 14, h, 5, Theme.TOOLTIP_BG, Theme.ACCENT_DIM);
 		int ty = y + 1;
 		for (FormattedCharSequence line : lines) {
-			c.g.text(font, line, x, ty, Theme.TEXT, false);
+			c.g.text(font, line, x, ty, c.col(Theme.TEXT), false);
 			ty += 10;
 		}
 	}
@@ -323,7 +439,7 @@ public final class WigScreen extends Screen {
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-		Ctx c = new Ctx(null, font, (int) event.x(), (int) event.y(), 0, this);
+		Ctx c = Ctx.click(font, (int) event.x(), (int) event.y(), this);
 		// a key picker waiting for a click takes any of them
 		if (focused != null && focused.capturesMouse() && focused.mouseClicked(c, event)) {
 			return true;
@@ -331,9 +447,9 @@ public final class WigScreen extends Screen {
 		double mx = event.x();
 		double my = event.y();
 		// the search box
-		int searchW = 130;
-		int sx = wx + ww - searchW - 8;
-		if (mx >= sx && mx < sx + searchW && my >= wy + 4 && my < wy + 20) {
+		int searchW = 134;
+		int sx = wx + ww - searchW - 10;
+		if (mx >= sx && mx < sx + searchW && my >= wy + 6 && my < wy + 24) {
 			blurFocus();
 			searchFocused = true;
 			search.setFocused(true);
@@ -343,16 +459,28 @@ public final class WigScreen extends Screen {
 		searchFocused = false;
 		search.setFocused(false);
 		// the tabs
-		if (mx >= wx && mx < wx + Theme.SIDEBAR_WIDTH && my >= sideTop && my < sideBottom) {
-			int row = (int) ((my - sideTop - 4 + sideScroll) / 20);
-			if (row >= 0 && row < pages.size() && event.button() == 0) {
-				blurFocus();
-				if (row != selected || !query().isEmpty()) {
-					selected = row;
-					scroll = 0;
-					scrollTarget = 0;
-					search.setValue("");
-					onSelect.accept(pages.get(row).id);
+		if (mx >= wx + 8 && mx < wx + 8 + Theme.SIDEBAR_WIDTH && my >= sideTop && my < sideBottom) {
+			if (event.button() == 0) {
+				double local = my - sideTop - 4 + sideScroll;
+				for (SideItem item : sideItems) {
+					if (item.h > 0 && local >= item.y && local < item.y + 19) {
+						if (item.page < 0) {
+							if (!OPEN_GROUPS.remove(item.group)) {
+								OPEN_GROUPS.add(item.group);
+							}
+						} else {
+							blurFocus();
+							if (item.page != selected || !query().isEmpty()) {
+								selected = item.page;
+								scroll = 0;
+								scrollTarget = 0;
+								pageAnim = 0;
+								search.setValue("");
+								onSelect.accept(pages.get(item.page).id);
+							}
+						}
+						break;
+					}
 				}
 			}
 			return true;
@@ -374,7 +502,7 @@ public final class WigScreen extends Screen {
 
 	@Override
 	public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
-		Ctx c = new Ctx(null, font, (int) event.x(), (int) event.y(), 0, this);
+		Ctx c = Ctx.click(font, (int) event.x(), (int) event.y(), this);
 		for (Object item : items()) {
 			if (item instanceof Entry entry && entry.mouseDragged(c, event)) {
 				return true;
@@ -385,7 +513,7 @@ public final class WigScreen extends Screen {
 
 	@Override
 	public boolean mouseReleased(MouseButtonEvent event) {
-		Ctx c = new Ctx(null, font, (int) event.x(), (int) event.y(), 0, this);
+		Ctx c = Ctx.click(font, (int) event.x(), (int) event.y(), this);
 		boolean any = false;
 		for (Object item : items()) {
 			if (item instanceof Entry entry) {
@@ -397,7 +525,7 @@ public final class WigScreen extends Screen {
 
 	@Override
 	public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
-		if (x >= wx && x < wx + Theme.SIDEBAR_WIDTH) {
+		if (x >= wx + 8 && x < wx + 8 + Theme.SIDEBAR_WIDTH) {
 			sideScrollTarget -= (float) (scrollY * 20);
 			return true;
 		}

@@ -226,6 +226,48 @@ public final class CritterChecklist {
 		startY = y;
 	}
 
+	/** Draws the list of a biome where the settings put it, and returns where: left, top, width, height. */
+	private static int[] drawList(GuiGraphicsExtractor graphics, Minecraft client, Quadrants.Quadrant quadrant) {
+		List<String> critters = BIOME_CRITTERS.get(quadrant);
+		int lineHeight = client.font.lineHeight + 2;
+		int y = startY;
+		int width = 0;
+
+		String header = quadrant.name().charAt(0) + quadrant.name().substring(1).toLowerCase() + " Critters:";
+		Component title = Component.literal(header).withStyle(Quadrants.color(quadrant), ChatFormatting.BOLD);
+		graphics.text(client.font, title, startX, y, 0xFFFFFFFF, true);
+		width = client.font.width(title);
+		y += lineHeight;
+
+		for (String critter : critters) {
+			Component line = caught.contains(critter)
+					? Component.literal(critter).withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.STRIKETHROUGH)
+					: Component.literal(critter).withStyle(RARITY_COLORS.getOrDefault(critter, ChatFormatting.WHITE));
+			graphics.text(client.font, line, startX, y, 0xFFFFFFFF, true);
+			width = Math.max(width, client.font.width(line));
+			y += lineHeight;
+		}
+		return new int[] {startX, startY, width, y - startY};
+	}
+
+	/** For the screen that moves it: draws a Forest list where the checklist is, and returns left, top, width, height. */
+	public static int[] preview(GuiGraphicsExtractor graphics, Minecraft client) {
+		return drawList(graphics, client, Quadrants.Quadrant.FOREST);
+	}
+
+	/** Moves the checklist and saves where it is. */
+	public static void moveTo(int x, int y) {
+		startX = x;
+		startY = y;
+		ModConfig.INSTANCE.checklistXPosition = x;
+		ModConfig.INSTANCE.checklistYPosition = y;
+		ModConfig.INSTANCE.save();
+	}
+
+	public static int[] position() {
+		return new int[] {startX, startY};
+	}
+
 	private static void render(GuiGraphicsExtractor graphics, DeltaTracker tickCounter) {
 		if (!enabled) {
 			return;
@@ -241,21 +283,6 @@ public final class CritterChecklist {
 			return;
 		}
 
-		List<String> critters = BIOME_CRITTERS.get(quadrant);
-		int lineHeight = client.font.lineHeight + 2;
-		int y = startY;
-
-		String header = quadrant.name().charAt(0) + quadrant.name().substring(1).toLowerCase() + " Critters:";
-		graphics.text(client.font, Component.literal(header).withStyle(Quadrants.color(quadrant), ChatFormatting.BOLD),
-				startX, y, 0xFFFFFFFF, true);
-		y += lineHeight;
-
-		for (String critter : critters) {
-			Component line = caught.contains(critter)
-					? Component.literal(critter).withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.STRIKETHROUGH)
-					: Component.literal(critter).withStyle(RARITY_COLORS.getOrDefault(critter, ChatFormatting.WHITE));
-			graphics.text(client.font, line, startX, y, 0xFFFFFFFF, true);
-			y += lineHeight;
-		}
+		drawList(graphics, client, quadrant);
 	}
 }

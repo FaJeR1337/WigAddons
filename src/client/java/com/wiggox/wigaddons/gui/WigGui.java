@@ -106,18 +106,18 @@ public final class WigGui {
 	private static void makePages() {
 		categories = List.of(
 			new Page("about", "About", "What WigAddons is."),
-			new Page("list", "Routes", "Run one of your routes."),
-			new Page("routes", "Edit Routes", "Your routes and how they are set up."),
 			new Page("hunt", "Hunt", "Hunting mobs with /wig kill."),
 			new Page("zealots", "Zealots", "/wig zealots"),
 			new Page("fishing", "Fishing", "Trophy fishing with /wig trophy."),
-			new Page("jerry", "Jerry", "Jerries."),
-			new Page("experimentation", "Exp. Table", "The Experimentation table."),
 			new Page("tablist", "Custom colours", "Your own name and level in the player list, chat and over your head."),
 			new Page("autoclicker", "Autoclicker", "Clicks for you while a key is held."),
-			new Page("ritual", "Ritual Altar", "Buying dragon fragments, crafting boots and sacrificing them."),
 			new Page("safari", "Critter Safari", "Helpers for the Critter Safari: finds, highlights, checklist and timers."),
-			new Page("tiny", "Tiny Dancer", "The Mirrorverse rhythm minigame: does the jumps, sneaks and punches for you."),
+			new Page("list", "Routes", "Run one of your routes.").inGroup("Misc Scripts"),
+			new Page("routes", "Edit Routes", "Your routes and how they are set up.").inGroup("Misc Scripts"),
+			new Page("jerry", "Jerry", "Jerries.").inGroup("Misc Scripts"),
+			new Page("experimentation", "Exp. Table", "The Experimentation table.").inGroup("Misc Scripts"),
+			new Page("ritual", "Ritual Altar", "Buying dragon fragments, crafting boots and sacrificing them.").inGroup("Misc Scripts"),
+			new Page("tiny", "Tiny Dancer", "The Mirrorverse rhythm minigame: does the jumps, sneaks and punches for you.").inGroup("Misc Scripts"),
 			new Page("hud", "HUD", "The running route and its timer."),
 			new Page("safety", "Safety", "Macro checks."));
 		fillAll();
@@ -153,11 +153,11 @@ public final class WigGui {
 
 	// ---- About ----
 
-	/** Nothing in here yet: the tab is kept for later. */
 	private static void fillAbout(Page category) {
 		reset(category);
-		// one blank line, so the screen doesn't say "No options found"
-		new PageBuilder(category).info("blank", " ", " ");
+		PageBuilder b = new PageBuilder(category);
+		b.info("about", "WigAddons", "A Hypixel Skyblock QOL mod for all your needs! Made by Wiggox. Type /wig to open this screen, or /wig stop to stop anything that is running.");
+		b.info("tips", "Tips", "Rest the mouse on a setting to see what it does. The search box at the top looks through every tab. The tabs under Misc Scripts open and close.");
 	}
 
 	// ---- Routes (to run) ----
@@ -311,31 +311,8 @@ public final class WigGui {
 		safariToggle(b, "alerttitle", "Alert title", "The big \"SPARKLING!\" title on screen.", () -> c.alertTitleEnabled, v -> c.alertTitleEnabled = v);
 		safariToggle(b, "alertsound", "Alert sound", "Three dings when one is found.", () -> c.alertSoundEnabled, v -> c.alertSoundEnabled = v);
 		b.endSection();
-		b.section("positions", "Positions");
-		followNumber(b, "checklistx", "Checklist X", "Where the checklist is, in GUI pixels from the left.",
-			() -> c.checklistXPosition, v -> {
-				c.checklistXPosition = (int) Math.round(v);
-				com.wiggox.wigaddons.safari.CritterChecklist.setPosition(c.checklistXPosition, c.checklistYPosition);
-				c.save();
-			}, 0, 2000);
-		followNumber(b, "checklisty", "Checklist Y", "Where the checklist is, in GUI pixels from the top.",
-			() -> c.checklistYPosition, v -> {
-				c.checklistYPosition = (int) Math.round(v);
-				com.wiggox.wigaddons.safari.CritterChecklist.setPosition(c.checklistXPosition, c.checklistYPosition);
-				c.save();
-			}, 0, 2000);
-		followNumber(b, "timerx", "Timer X offset", "How far the contest timer is moved sideways from the middle of the screen.",
-			() -> c.timerXOffset, v -> {
-				c.timerXOffset = (int) Math.round(v);
-				com.wiggox.wigaddons.safari.MiriaTimer.setPosition(c.timerXOffset, c.timerYPosition);
-				c.save();
-			}, -2000, 2000);
-		followNumber(b, "timery", "Timer Y", "Where the contest timer is, in GUI pixels from the top.",
-			() -> c.timerYPosition, v -> {
-				c.timerYPosition = (int) Math.round(v);
-				com.wiggox.wigaddons.safari.MiriaTimer.setPosition(c.timerXOffset, c.timerYPosition);
-				c.save();
-			}, 0, 2000);
+		b.section("positions", "HUD positions");
+		b.button("movehud", "Move the HUD", "Opens a screen where you drag the checklist and the contest timer where you want them. Esc comes back here.", "Move", 56, () -> com.wiggox.wigaddons.safari.SafariHudScreen.open());
 		b.endSection();
 		b.section("info", "Checklist and timers");
 		safariToggle(b, "checklist", "Critter checklist", "A list of the biome's critters, struck through when caught this run.", () -> c.checklistEnabled, v -> {

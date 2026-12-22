@@ -47,13 +47,12 @@ final class Entries {
 			if (anim < 0) {
 				anim = on ? 1 : 0;
 			}
-			anim = approach(anim, on ? 1 : 0, 0.35f);
+			anim = c.ease(anim, on ? 1 : 0, 14);
 			int track = Theme.mix(Theme.OFF_TRACK, Theme.ACCENT, anim);
 			int ty = y + (Theme.ROW_HEIGHT - 12) / 2;
-			c.rect(cx + 1, ty, cw - 2, 12, track);
-			c.rect(cx, ty + 1, cw, 10, track);
+			c.rrect(cx, ty, cw, 12, 6, track);
 			int knobX = cx + 2 + Math.round(anim * (cw - 12));
-			c.rect(knobX, ty + 2, 8, 8, Theme.mix(Theme.TEXT_DIM, Theme.TEXT, anim));
+			c.rrect(knobX, ty + 2, 8, 8, 4, Theme.mix(Theme.TEXT_DIM, Theme.TEXT, anim));
 		}
 
 		@Override
@@ -118,7 +117,7 @@ final class Entries {
 					syncing = false;
 				}
 			}
-			c.box(cx, by, cw, 16, focused ? Theme.FIELD_FOCUS : Theme.FIELD, focused ? Theme.ACCENT : Theme.BORDER);
+			c.rbox(cx, by, cw, 16, 4, focused ? Theme.FIELD_FOCUS : Theme.FIELD, focused ? Theme.ACCENT : Theme.BORDER);
 			box.setX(cx + 4);
 			box.setY(by + 4);
 			box.setWidth(cw - 8);
@@ -167,6 +166,8 @@ final class Entries {
 		private boolean dragging;
 		private int tx;
 		private int tw;
+		private float shown = -1;
+		private float knob;
 
 		Slider(String key, String name, String description, double min, double max, double step, DoubleSupplier getter, DoubleConsumer setter) {
 			super(key, name, description);
@@ -179,7 +180,7 @@ final class Entries {
 
 		@Override
 		int controlWidth() {
-			return 150;
+			return 132;
 		}
 
 		private static String show(double v) {
@@ -190,14 +191,20 @@ final class Entries {
 		void renderControl(Ctx c, int cx, int y, int cw) {
 			double v = Math.max(min, Math.min(max, getter.getAsDouble()));
 			tx = cx;
-			tw = cw - 46;
+			tw = cw - 40;
 			float f = (float) ((v - min) / (max - min));
 			int ty = y + Theme.ROW_HEIGHT / 2 - 2;
-			c.rect(tx, ty, tw, 4, Theme.OFF_TRACK);
-			c.rect(tx, ty, Math.round(tw * f), 4, Theme.ACCENT);
-			int kx = tx + Math.round((tw - 6) * f);
-			c.rect(kx, ty - 4, 6, 12, dragging ? Theme.TEXT : Theme.mix(Theme.TEXT_DIM, Theme.TEXT, 0.7f));
-			c.text(show(v), cx + cw - 38, y + (Theme.ROW_HEIGHT - 8) / 2, Theme.TEXT_DIM);
+			shown = c.ease(shown < 0 ? f : shown, f, dragging ? 40 : 16);
+			c.rrect(tx, ty, tw, 4, 2, Theme.OFF_TRACK);
+			int fillW = Math.round(tw * shown);
+			if (fillW > 0) {
+				c.rrect(tx, ty, Math.max(4, fillW), 4, 2, Theme.ACCENT);
+			}
+			boolean overKnob = c.over(tx - 4, y, tw + 8, Theme.ROW_HEIGHT) || dragging;
+			knob = c.ease(knob, overKnob ? 1 : 0, 16);
+			int kx = tx + Math.round((tw - 8) * shown);
+			c.rrect(kx - 1, ty - 4 - Math.round(knob), 10, 12 + Math.round(knob) * 2, 5, Theme.mix(Theme.TEXT_DIM, Theme.TEXT, 0.5f + 0.5f * knob));
+			c.text(show(v), cx + cw - 34, y + (Theme.ROW_HEIGHT - 8) / 2, Theme.TEXT_DIM);
 		}
 
 		private void set(double mx) {
@@ -256,9 +263,12 @@ final class Entries {
 			return width;
 		}
 
+		private float lit;
+
 		@Override
 		void renderControl(Ctx c, int cx, int y, int cw) {
-			buttonBox(c, cx, y + 4, cw, 16, label, false);
+			lit = c.ease(lit, c.over(cx, y + 4, cw, 16) ? 1 : 0, 18);
+			buttonBox(c, cx, y + 4, cw, 16, label, false, lit);
 		}
 
 		@Override
@@ -272,11 +282,11 @@ final class Entries {
 	}
 
 	/** A small button: a box with a label, lit when the mouse is over it. */
-	static void buttonBox(Ctx c, int x, int y, int w, int h, String label, boolean accent) {
-		boolean hover = c.over(x, y, w, h);
-		int fill = accent ? (hover ? Theme.ACCENT : Theme.ACCENT_DIM) : hover ? Theme.ROW_HOVER : Theme.FIELD;
-		c.box(x, y, w, h, fill, hover || accent ? Theme.ACCENT : Theme.BORDER);
-		c.textCentered(label, x + w / 2, y + (h - 8) / 2, hover || accent ? Theme.TEXT : Theme.TEXT_DIM);
+	static void buttonBox(Ctx c, int x, int y, int w, int h, String label, boolean accent, float lit) {
+		int fill = accent ? Theme.mix(Theme.ACCENT_DIM, Theme.ACCENT, lit) : Theme.mix(Theme.FIELD, Theme.ACCENT_BG, lit);
+		int border = accent ? Theme.mix(Theme.ACCENT, Theme.TEXT, lit * 0.4f) : Theme.mix(Theme.BORDER, Theme.ACCENT, lit);
+		c.rbox(x, y, w, h, 4, fill, border);
+		c.textCentered(label, x + w / 2, y + (h - 8) / 2, accent ? Theme.TEXT : Theme.mix(Theme.TEXT_DIM, Theme.TEXT, lit));
 	}
 
 	// ---- a key picker ----
@@ -318,7 +328,7 @@ final class Entries {
 		@Override
 		void renderControl(Ctx c, int cx, int y, int cw) {
 			boolean hover = c.over(cx, y + 4, cw, 16);
-			c.box(cx, y + 4, cw, 16, listening ? Theme.ACCENT_BG : hover ? Theme.ROW_HOVER : Theme.FIELD, listening ? Theme.ACCENT : Theme.BORDER);
+			c.rbox(cx, y + 4, cw, 16, 4, listening ? Theme.ACCENT_BG : hover ? Theme.ROW_HOVER : Theme.FIELD, listening ? Theme.ACCENT : Theme.BORDER);
 			String text = listening ? "Press a key..." : label(getter.getAsInt());
 			c.textCentered(c.fit(text, cw - 6), cx + cw / 2, y + (Theme.ROW_HEIGHT - 8) / 2, listening ? Theme.ACCENT : Theme.TEXT);
 		}
@@ -451,14 +461,14 @@ final class Entries {
 					}
 				});
 			}
-			openAnim = approach(openAnim, open ? 1 : 0, 0.35f);
+			openAnim = c.ease(openAnim, open ? 1 : 0, 12);
 			int rgb = rgb();
 			if (hue < 0) {
 				float[] hsb = java.awt.Color.RGBtoHSB((rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF, null);
 				hue = hsb[0];
 			}
 			// the swatch, then the code
-			c.box(cx, y + 4, 16, 16, 0xFF000000 | rgb, hit(c.mouseX, c.mouseY) && c.over(cx, y + 4, 16, 16) ? Theme.TEXT : Theme.BORDER);
+			c.rbox(cx, y + 4, 16, 16, 5, 0xFF000000 | rgb, c.over(cx, y + 4, 16, 16) ? Theme.TEXT : Theme.BORDER);
 			bx = cx + 20;
 			by = y + 4;
 			if (!focused) {
@@ -469,7 +479,7 @@ final class Entries {
 					syncing = false;
 				}
 			}
-			c.box(bx, by, cw - 20, 16, focused ? Theme.FIELD_FOCUS : Theme.FIELD, focused ? Theme.ACCENT : Theme.BORDER);
+			c.rbox(bx, by, cw - 20, 16, 4, focused ? Theme.FIELD_FOCUS : Theme.FIELD, focused ? Theme.ACCENT : Theme.BORDER);
 			box.setX(bx + 4);
 			box.setY(by + 4);
 			box.setWidth(cw - 28);
@@ -492,14 +502,14 @@ final class Entries {
 				// where the colour is in the square
 				int mx = pickerX + Math.round(s * (SV - 1)) * CELL + CELL / 2;
 				int my = pickerY + Math.round((1f - v) * (SV - 1)) * CELL + CELL / 2;
-				c.box(mx - 3, my - 3, 7, 7, 0x00000000, Theme.TEXT);
+				c.rbox(mx - 3, my - 3, 7, 7, 3, 0x00000000, Theme.TEXT);
 				// the hue bar to the right
 				int hx = pickerX + SV * CELL + 8;
 				for (int j = 0; j < SV * CELL; j++) {
 					c.rect(hx, pickerY + j, 10, 1, 0xFF000000 | hsv(j / (float) (SV * CELL - 1), 1f, 1f));
 				}
 				int hy = pickerY + Math.round(hue * (SV * CELL - 1));
-				c.box(hx - 2, hy - 1, 14, 3, 0x00000000, Theme.TEXT);
+				c.rbox(hx - 2, hy - 1, 14, 3, 1, 0x00000000, Theme.TEXT);
 				c.g.disableScissor();
 			}
 		}
@@ -614,8 +624,8 @@ final class Entries {
 			ry = y;
 			rw = w;
 			rh = height();
-			c.rect(x, y, w, rh, nested ? Theme.CHILD_ROW : Theme.ROW);
-			c.rect(x, y, 2, rh, Theme.ACCENT_DIM);
+			c.rrect(x, y, w, rh, Theme.RADIUS, nested ? Theme.CHILD_ROW : Theme.ROW);
+			c.rrect(x + 3, y + 5, 2, rh - 10, 1, Theme.ACCENT_DIM);
 			int ty = y + 6;
 			if (!name.isBlank()) {
 				c.text(name, x + 10, ty, Theme.TEXT);
@@ -644,6 +654,7 @@ final class Entries {
 		private final Supplier<ItemStack> icon;
 		private boolean open;
 		private float anim = -1;
+		private float hover;
 		private boolean init;
 
 		Section(String key, String name, Supplier<ItemStack> icon) {
@@ -695,28 +706,25 @@ final class Entries {
 		@Override
 		void render(Ctx c, int x, int y, int w) {
 			ensure();
-			anim = Row.approach(anim, open ? 1 : 0, 0.3f);
+			anim = c.ease(anim, open ? 1 : 0, 11);
 			rx = x;
 			ry = y;
 			rw = w;
 			rh = height();
 			boolean hovered = c.over(x, y, w, Theme.ROW_HEIGHT);
-			c.rect(x, y, w, Theme.ROW_HEIGHT, open ? Theme.ACCENT_BG : hovered ? Theme.ROW_HOVER : Theme.ROW);
-			c.rect(x, y, 2, Theme.ROW_HEIGHT, open || hovered ? Theme.ACCENT : Theme.ACCENT_DIM);
-			// an arrow that points right when closed and down when open
-			int ax = x + 10;
-			int ay = y + Theme.ROW_HEIGHT / 2;
-			if (open) {
-				c.rect(ax, ay - 2, 7, 1, Theme.ACCENT);
-				c.rect(ax + 1, ay - 1, 5, 1, Theme.ACCENT);
-				c.rect(ax + 2, ay, 3, 1, Theme.ACCENT);
-				c.rect(ax + 3, ay + 1, 1, 1, Theme.ACCENT);
-			} else {
-				c.rect(ax + 2, ay - 3, 1, 7, Theme.TEXT_DIM);
-				c.rect(ax + 3, ay - 2, 1, 5, Theme.TEXT_DIM);
-				c.rect(ax + 4, ay - 1, 1, 3, Theme.TEXT_DIM);
-				c.rect(ax + 5, ay, 1, 1, Theme.TEXT_DIM);
+			hover = c.ease(hover, hovered ? 1 : 0, 18);
+			int head = Theme.mix(Theme.mix(Theme.ROW, Theme.ROW_HOVER, hover), Theme.ACCENT_BG, anim);
+			c.rrect(x, y, w, Theme.ROW_HEIGHT, Theme.RADIUS, head);
+			c.rrect(x + 3, y + 5, 2, Theme.ROW_HEIGHT - 10, 1, Theme.mix(Theme.ACCENT_DIM, Theme.ACCENT, Math.max(anim, hover)));
+			// an arrow that turns from pointing right (closed) to pointing down (open)
+			c.g.pose().pushMatrix();
+			c.g.pose().translate(x + 13.5f, y + Theme.ROW_HEIGHT / 2f);
+			c.g.pose().rotate(anim * (float) (Math.PI / 2));
+			int arrow = c.col(Theme.mix(Theme.TEXT_DIM, Theme.ACCENT, Math.max(anim, hover)));
+			for (int k = 0; k < 4; k++) {
+				c.g.fill(-2 + k, -3 + k, -1 + k, 4 - k, arrow);
 			}
+			c.g.pose().popMatrix();
 			int tx = x + 24;
 			if (icon != null) {
 				ItemStack stack = icon.get();
@@ -807,6 +815,7 @@ final class Entries {
 		private final String[] labels;
 		private final int selected;
 		private final IntConsumer onSelect;
+		private float slide = -1;
 
 		Tabs(String key, String[] labels, int selected, IntConsumer onSelect) {
 			super(key, "", "");
@@ -826,15 +835,18 @@ final class Entries {
 			ry = y;
 			rw = w;
 			rh = height();
-			c.rect(x, y, w, rh, Theme.CHILD_ROW);
+			c.rrect(x, y, w, rh, Theme.RADIUS, Theme.CHILD_ROW);
 			int each = (w - 8) / labels.length;
+			// the lit tab slides from one to the next
+			float target = x + 4 + selected * each;
+			slide = slide < 0 ? target : c.ease(slide, target, 16);
+			c.rrect(Math.round(slide), y + 3, each - 2, rh - 6, 4, Theme.ACCENT_DIM);
 			for (int i = 0; i < labels.length; i++) {
 				int tx = x + 4 + i * each;
 				boolean hover = c.over(tx, y + 3, each - 2, rh - 6);
 				boolean on = i == selected;
-				c.rect(tx, y + 3, each - 2, rh - 6, on ? Theme.ACCENT_DIM : hover ? Theme.ROW_HOVER : Theme.FIELD);
-				if (on) {
-					c.rect(tx, y + rh - 5, each - 2, 2, Theme.ACCENT);
+				if (hover && !on) {
+					c.rrect(tx, y + 3, each - 2, rh - 6, 4, Theme.ROW_HOVER);
 				}
 				c.textCentered(labels[i], tx + (each - 2) / 2, y + (rh - 8) / 2, on ? Theme.TEXT : Theme.TEXT_DIM);
 			}
@@ -869,6 +881,7 @@ final class Entries {
 		private final Supplier<ItemStack> preview;
 		private final int fieldWidth;
 		private final int buttonWidth;
+		private final float[] lits;
 
 		FieldWithButtons(String key, String name, String description, Supplier<String> getter, Consumer<String> setter, int fieldWidth, Supplier<ItemStack> preview,
 			String[] labels, int buttonWidth, Runnable[] actions) {
@@ -879,6 +892,7 @@ final class Entries {
 			this.buttonWidth = buttonWidth;
 			this.actions = actions;
 			this.preview = preview;
+			this.lits = new float[labels.length];
 		}
 
 		@Override
@@ -903,7 +917,8 @@ final class Entries {
 			field.renderControl(c, x, y, fieldWidth);
 			x += fieldWidth + 3;
 			for (int i = 0; i < labels.length; i++) {
-				Entries.buttonBox(c, x, y + 4, buttonWidth, 16, labels[i], false);
+				lits[i] = c.ease(lits[i], c.over(x, y + 4, buttonWidth, 16) ? 1 : 0, 18);
+				Entries.buttonBox(c, x, y + 4, buttonWidth, 16, labels[i], false, lits[i]);
 				x += buttonWidth + 3;
 			}
 		}
@@ -949,6 +964,8 @@ final class Entries {
 		private final Supplier<ItemStack> icon;
 		private final Runnable run;
 		private final Runnable loop;
+		private float litRun;
+		private float litLoop;
 
 		RouteRow(String key, String name, String description, Supplier<ItemStack> icon, Runnable run, Runnable loop) {
 			super(key, name, description);
@@ -969,7 +986,8 @@ final class Entries {
 			rw = w;
 			rh = height();
 			boolean hovered = c.over(x, y, w, rh);
-			c.rect(x, y, w, rh, hovered ? Theme.ROW_HOVER : Theme.ROW);
+			hover = c.ease(hover, hovered ? 1 : 0, 18);
+			c.rrect(x, y, w, rh, Theme.RADIUS, Theme.mix(Theme.ROW, Theme.ROW_HOVER, hover));
 			int tx = x + 10;
 			ItemStack stack = icon == null ? null : icon.get();
 			if (stack != null && !stack.isEmpty()) {
@@ -984,8 +1002,10 @@ final class Entries {
 
 		@Override
 		void renderControl(Ctx c, int cx, int y, int cw) {
-			buttonBox(c, cx, y + 4, 44, 16, "Run", true);
-			buttonBox(c, cx + 48, y + 4, 44, 16, "Loop", false);
+			litRun = c.ease(litRun, c.over(cx, y + 4, 44, 16) ? 1 : 0, 18);
+			litLoop = c.ease(litLoop, c.over(cx + 48, y + 4, 44, 16) ? 1 : 0, 18);
+			buttonBox(c, cx, y + 4, 44, 16, "Run", true, litRun);
+			buttonBox(c, cx + 48, y + 4, 44, 16, "Loop", false, litLoop);
 		}
 
 		@Override

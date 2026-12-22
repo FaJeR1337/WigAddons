@@ -9,6 +9,14 @@ public final class Page {
 	final String title;
 	final String description;
 	final List<Entry> entries = new ArrayList<>();
+	/** The group of tabs it sits in on the left (null for none). */
+	String group;
+
+	/** Puts the tab in a group that opens and closes in the tab list. */
+	public Page inGroup(String name) {
+		this.group = name;
+		return this;
+	}
 
 	public Page(String id, String title, String description) {
 		this.id = id;

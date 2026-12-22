@@ -2,6 +2,9 @@ package com.wiggox.wigaddons.ui;
 
 /** A row with the setting's name on the left and a control on the right. */
 abstract class Row extends Entry {
+	/** How lit the row is by the mouse (0 to 1), eased. */
+	float hover;
+
 	Row(String key, String name, String description) {
 		super(key, name, description);
 	}
@@ -24,21 +27,14 @@ abstract class Row extends Entry {
 		rw = w;
 		rh = height();
 		boolean hovered = c.over(x, y, w, rh);
-		c.rect(x, y, w, rh, hovered ? Theme.ROW_HOVER : nested ? Theme.CHILD_ROW : Theme.ROW);
+		hover = c.ease(hover, hovered ? 1 : 0, 18);
+		int base = nested ? Theme.CHILD_ROW : Theme.ROW;
+		c.rrect(x, y, w, rh, Theme.RADIUS, Theme.mix(base, Theme.ROW_HOVER, hover));
 		if (hovered && !description.isEmpty()) {
 			c.screen.hover(this);
 		}
 		int cw = controlWidth();
-		c.text(c.fit(name, w - cw - 28), x + 10, y + (rh - 8) / 2, Theme.TEXT);
+		c.text(c.fit(name, w - cw - 28), x + 10 + Math.round(hover * 1.5f), y + (rh - 8) / 2, Theme.mix(Theme.TEXT_DIM, Theme.TEXT, 0.6f + 0.4f * hover));
 		renderControl(c, x + w - 8 - cw, y, cw);
-	}
-
-	/** Moves a value toward a target, for the small animations. */
-	static float approach(float value, float target, float rate) {
-		float d = target - value;
-		if (Math.abs(d) < 0.01f) {
-			return target;
-		}
-		return value + d * rate;
 	}
 }

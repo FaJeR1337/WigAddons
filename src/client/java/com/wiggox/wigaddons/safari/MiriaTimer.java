@@ -109,6 +109,47 @@ public final class MiriaTimer {
 		timerYPosition = y;
 	}
 
+	/** Draws the countdown and the rank where the settings put them, and returns where: left, top, width, height. */
+	private static int[] drawTimer(GuiGraphicsExtractor graphics, Minecraft client) {
+		int screenWidth = client.getWindow().getGuiScaledWidth();
+
+		String timerText = formatContestStatus();
+		int timerWidth = client.font.width(timerText);
+		int timerX = (screenWidth - timerWidth) / 2 + timerXOffset;
+		int timerY = timerYPosition;
+		graphics.text(client.font, timerText, timerX, timerY, 0xFFFFD700, true);
+
+		Component rankLine = Component.literal("Current Rank: ").withStyle(ChatFormatting.WHITE)
+				.append(lastKnownRank != null
+						? Component.literal(lastKnownRank).withStyle(getRankColor(lastKnownRank))
+						: Component.literal("No Rank").withStyle(ChatFormatting.RED));
+		int rankWidth = client.font.width(rankLine);
+		int rankX = (screenWidth - rankWidth) / 2 + timerXOffset;
+		int rankY = timerY + client.font.lineHeight + 2;
+		graphics.text(client.font, rankLine, rankX, rankY, 0xFFFFFFFF, true);
+		int left = Math.min(timerX, rankX);
+		int right = Math.max(timerX + timerWidth, rankX + rankWidth);
+		return new int[] {left, timerY, right - left, rankY + client.font.lineHeight - timerY};
+	}
+
+	/** For the screen that moves it: draws the timer where it is, and returns left, top, width, height. */
+	public static int[] preview(GuiGraphicsExtractor graphics, Minecraft client) {
+		return drawTimer(graphics, client);
+	}
+
+	/** Moves the timer (sideways from the middle, and down from the top) and saves where it is. */
+	public static void moveTo(int xOffset, int y) {
+		timerXOffset = xOffset;
+		timerYPosition = y;
+		ModConfig.INSTANCE.timerXOffset = xOffset;
+		ModConfig.INSTANCE.timerYPosition = y;
+		ModConfig.INSTANCE.save();
+	}
+
+	public static int[] position() {
+		return new int[] {timerXOffset, timerYPosition};
+	}
+
 	private static void renderContestTimer(GuiGraphicsExtractor graphics, DeltaTracker tickCounter) {
 		Minecraft client = Minecraft.getInstance();
 		if (client.player == null) {
@@ -149,22 +190,7 @@ public final class MiriaTimer {
 			return;
 		}
 
-		int screenWidth = client.getWindow().getGuiScaledWidth();
-
-		String timerText = formatContestStatus();
-		int timerWidth = client.font.width(timerText);
-		int timerX = (screenWidth - timerWidth) / 2 + timerXOffset;
-		int timerY = timerYPosition;
-		graphics.text(client.font, timerText, timerX, timerY, 0xFFFFD700, true);
-
-		Component rankLine = Component.literal("Current Rank: ").withStyle(ChatFormatting.WHITE)
-				.append(lastKnownRank != null
-						? Component.literal(lastKnownRank).withStyle(getRankColor(lastKnownRank))
-						: Component.literal("No Rank").withStyle(ChatFormatting.RED));
-		int rankWidth = client.font.width(rankLine);
-		int rankX = (screenWidth - rankWidth) / 2 + timerXOffset;
-		int rankY = timerY + client.font.lineHeight + 2;
-		graphics.text(client.font, rankLine, rankX, rankY, 0xFFFFFFFF, true);
+		drawTimer(graphics, client);
 	}
 
 	private static ChatFormatting getRankColor(String rank) {
