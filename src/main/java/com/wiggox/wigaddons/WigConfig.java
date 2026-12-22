@@ -118,6 +118,8 @@ public final class WigConfig {
 	public String mobHighlightColor = "#FF5555";
 	public int mobHighlightRange = 64;
 	public java.util.List<String> mobHighlightNames = new java.util.ArrayList<>();
+	/** The list has been given its starting mobs once (so removing them all leaves it empty). */
+	public boolean mobHighlightSeeded = false;
 	/** How long each key is held, in milliseconds: the jump, the punch, and the sneak (the not jumping and not sneaking are held for the same time). */
 	public int tinyJumpHold = 250;
 	public int tinyPunchHold = 100;
@@ -463,6 +465,13 @@ public final class WigConfig {
 		ritualEchoOfEchoes = Math.max(0, Math.min(10, ritualEchoOfEchoes));
 		if (mobHighlightNames == null) {
 			mobHighlightNames = new java.util.ArrayList<>();
+		}
+		if (!mobHighlightSeeded) {
+			// a few common ones to start with, so there is something to see
+			if (mobHighlightNames.isEmpty()) {
+				mobHighlightNames.addAll(java.util.List.of("Zombie", "Skeleton", "Creeper", "Spider", "Enderman", "Zealot"));
+			}
+			mobHighlightSeeded = true;
 		}
 		mobHighlightRange = Math.max(8, Math.min(200, mobHighlightRange));
 		if (mobHighlightColor == null || !mobHighlightColor.matches("#?[0-9a-fA-F]{6}")) {
