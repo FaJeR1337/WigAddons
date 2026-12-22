@@ -251,6 +251,9 @@ public final class WigGui {
 		});
 	}
 
+	/** Which tab each mob's section is showing (0 ESP, 1 colour, 2 remove). */
+	private static final java.util.Map<String, Integer> MOB_TABS = new java.util.HashMap<>();
+
 	/** What is typed in the "add a mob" box. */
 	private static String newMobName = "";
 
@@ -285,25 +288,35 @@ public final class WigGui {
 			refresh("highlight.names");
 		});
 		b.endSection();
-		// each mob is a section of its own, with its own ESP and colour
+		// each mob is a section of its own, with tabs for its ESP, its colour and removing it: one setting under each tab
+		String[] mobTabs = {"ESP", "Colour", "Remove"};
 		for (WigConfig.MobHighlightEntry mob : new ArrayList<>(config.mobHighlightMobs)) {
 			b.section("mob." + mob.name, mob.name);
-			b.toggle("esp", "ESP", "Shows this mob's box through walls. Off, it hides behind blocks.", () -> mob.esp, v -> {
-				mob.esp = v;
-				WigState.saveConfig();
-			});
-			b.colour("colour", "Colour", "The colour of this mob's box.", () -> mob.color, v -> {
-				mob.color = v;
-				WigState.saveConfig();
-			});
-			b.button("remove", "Remove", "Takes this mob off the list.", "Remove", () -> {
-				config.mobHighlightMobs.remove(mob);
-				WigState.saveConfig();
+			int selected = MOB_TABS.getOrDefault(mob.name, 0);
+			b.tabs("tabs", mobTabs, selected, i -> {
+				MOB_TABS.put(mob.name, i);
 				refresh(null);
 			});
+			switch (selected) {
+				case 1 -> b.colour("colour", "Colour", "The colour of this mob's box.", () -> mob.color, v -> {
+					mob.color = v;
+					WigState.saveConfig();
+				});
+				case 2 -> b.button("remove", "Remove", "Takes this mob off the list.", "Remove", () -> {
+					config.mobHighlightMobs.remove(mob);
+					MOB_TABS.remove(mob.name);
+					WigState.saveConfig();
+					refresh(null);
+				});
+				default -> b.toggle("esp", "ESP", "Shows this mob's box through walls. Off, it hides behind blocks.", () -> mob.esp, v -> {
+					mob.esp = v;
+					WigState.saveConfig();
+				});
+			}
 			b.endSection();
 		}
 	}
+
 
 	private static void fillTiny(Page category) {
 		reset(category);
