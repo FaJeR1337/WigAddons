@@ -34,6 +34,9 @@ public final class ModConfig {
 	public boolean hideyEnabled = true; // old: the line to Hideyho, removed
 	/** The glow outline around Hideyho. */
 	public boolean hideyGlowEnabled = true;
+	/** The glow outline around mounds and around Hideonbox critters. */
+	public boolean moundsGlowEnabled = true;
+	public boolean hideonboxGlowEnabled = true;
 	/** The golden glow outline around sparkling critters. */
 	public boolean sparklingGlowEnabled = true;
 	/** Announce a sparkling find to the party with /pc. */

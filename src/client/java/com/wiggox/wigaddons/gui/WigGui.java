@@ -354,6 +354,7 @@ public final class WigGui {
 			c.moundsEnabled = v;
 			com.wiggox.wigaddons.safari.Mounds.setEnabled(v);
 		});
+		safariToggle(b, "moundsglow", "Mound glow", "The game's own glow outline on mounds (orange), besides the box.", () -> c.moundsGlowEnabled, v -> c.moundsGlowEnabled = v);
 		safariToggle(b, "walls", "Breakable walls", "Boxes the breakable walls until they are broken.", () -> c.wallsEnabled, v -> {
 			c.wallsEnabled = v;
 			com.wiggox.wigaddons.safari.Walls.setEnabled(v);
@@ -370,6 +371,7 @@ public final class WigGui {
 			c.hideonboxEnabled = v;
 			com.wiggox.wigaddons.safari.Hideonbox.setEnabled(v);
 		});
+		safariToggle(b, "hideonboxglow", "Hideonbox glow", "The game's own glow outline on Hideonbox critters (purple), besides the box.", () -> c.hideonboxGlowEnabled, v -> c.hideonboxGlowEnabled = v);
 		safariToggle(b, "hideyglow", "Hideyho glow", "The game's own glow outline around Hideyho in the Haunted quadrant.", () -> c.hideyGlowEnabled, v -> {
 			c.hideyGlowEnabled = v;
 			com.wiggox.wigaddons.safari.Hidey.setEnabled(v);

@@ -197,7 +197,7 @@ public final class Mounds {
 	// despawns, rather than growing forever.
 	private static final Map<Entity, Boolean> moundHeadCache = new java.util.WeakHashMap<>();
 
-	private static boolean isMoundHead(Display.ItemDisplay display) {
+	static boolean isMoundHead(Display.ItemDisplay display) {
 		Boolean cached = moundHeadCache.get(display);
 		if (cached != null) {
 			return cached;
