@@ -118,7 +118,7 @@ public final class WigGui {
 			new Page("experimentation", "Exp. Table", "The Experimentation table.").inGroup("Misc Scripts"),
 			new Page("ritual", "Ritual Altar", "Buying dragon fragments, crafting boots and sacrificing them.").inGroup("Misc Scripts"),
 			new Page("tiny", "Tiny Dancer", "The Mirrorverse rhythm minigame: does the jumps, sneaks and punches for you.").inGroup("Misc Scripts"),
-			new Page("hud", "HUD", "The running route and its timer."),
+			new Page("hud", "HUD", "Shows info and uptime about current script"),
 			new Page("safety", "Safety", "Macro checks."));
 		fillAll();
 	}
