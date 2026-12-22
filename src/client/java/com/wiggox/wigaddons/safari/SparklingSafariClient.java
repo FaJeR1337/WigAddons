@@ -166,6 +166,7 @@ public final class SparklingSafariClient {
 		Hideonbox.init();
 		Nest.init();
 		Hidey.init();
+		SafariGlow.init();
 		SparklingNametags.init();
 		CritterChecklist.init();
 		SafariRunSummary.init();

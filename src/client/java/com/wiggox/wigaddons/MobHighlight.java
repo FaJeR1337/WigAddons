@@ -132,6 +132,10 @@ public final class MobHighlight {
 
 	/** The colour (ARGB) of the game's own glow outline for this entity, or 0 when it should not get one. */
 	public static int glowColour(Entity entity) {
+		int safari = com.wiggox.wigaddons.safari.SafariGlow.colour(entity);
+		if (safari != 0) {
+			return safari;
+		}
 		WigConfig config = WigState.config;
 		if (!config.mobHighlightOn || !config.mobHighlightFill || found.isEmpty()) {
 			return 0;

@@ -370,13 +370,13 @@ public final class WigGui {
 			c.hideonboxEnabled = v;
 			com.wiggox.wigaddons.safari.Hideonbox.setEnabled(v);
 		});
-		safariToggle(b, "hidey", "Hideyho", "A line from your crosshair to Hideyho in the Haunted quadrant.", () -> c.hideyEnabled, v -> {
-			c.hideyEnabled = v;
+		safariToggle(b, "hideyglow", "Hideyho glow", "The game's own glow outline around Hideyho in the Haunted quadrant.", () -> c.hideyGlowEnabled, v -> {
+			c.hideyGlowEnabled = v;
 			com.wiggox.wigaddons.safari.Hidey.setEnabled(v);
 		});
-		safariToggle(b, "hideyglow", "Hideyho glow", "A pulsing glow around Hideyho, besides the line to it.", () -> c.hideyGlowEnabled, v -> c.hideyGlowEnabled = v);
 		b.endSection();
 		b.section("sparkling", "Sparkling");
+		safariToggle(b, "sparklingglow", "Sparkling Glow", "A golden glow outline around sparkling critters (anything with SPARKLING in its name).", () -> c.sparklingGlowEnabled, v -> c.sparklingGlowEnabled = v);
 		safariToggle(b, "partymsg", "Party message", "Sends the party \"Sparkling Critter Found: x y z\" (with /pc) when a sparkling critter is found.", () -> c.partyMessageEnabled, v -> {
 			c.partyMessageEnabled = v;
 			com.wiggox.wigaddons.safari.SparklingSafariClient.setPartyMessage(v);
