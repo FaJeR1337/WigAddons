@@ -27,6 +27,8 @@ public final class MobHighlight {
 	private static int ticks;
 	/** The mobs found by the last scan, by entity id. */
 	private static final Map<Integer, WigConfig.MobHighlightEntry> found = new HashMap<>();
+	/** The found mobs that the player can see right now (no block in the way); updated every tick. */
+	private static final java.util.Set<Integer> visible = new java.util.HashSet<>();
 
 	private MobHighlight() {
 	}
@@ -69,7 +71,15 @@ public final class MobHighlight {
 		WigConfig config = WigState.config;
 		if (!config.mobHighlightOn || mc.level == null || mc.player == null || config.mobHighlightMobs.isEmpty()) {
 			found.clear();
+			visible.clear();
 			return;
+		}
+		visible.clear();
+		for (Integer id : found.keySet()) {
+			Entity seen = mc.level.getEntity(id);
+			if (seen != null && mc.player.hasLineOfSight(seen)) {
+				visible.add(id);
+			}
 		}
 		if (++ticks < SCAN_TICKS) {
 			return;
@@ -127,7 +137,8 @@ public final class MobHighlight {
 			return 0;
 		}
 		WigConfig.MobHighlightEntry mob = found.get(entity.getId());
-		return mob != null ? colour(mob.color) : 0;
+		// the game's glow is always seen through walls: without ESP it is only switched on while the mob is in view
+		return mob != null && (mob.esp || visible.contains(entity.getId())) ? colour(mob.color) : 0;
 	}
 
 	private static void draw() {
