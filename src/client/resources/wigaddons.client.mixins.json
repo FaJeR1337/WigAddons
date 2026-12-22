@@ -4,7 +4,9 @@
 	"compatibilityLevel": "JAVA_25",
 	"client": [
 		"ClientPacketListenerMixin",
+		"EntityMixin",
 		"EntityRendererMixin",
+		"MinecraftMixin",
 		"GameRendererMixin",
 		"KeyboardInputMixin",
 		"MouseHandlerMixin"

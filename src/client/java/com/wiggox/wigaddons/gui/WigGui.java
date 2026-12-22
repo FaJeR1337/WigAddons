@@ -266,7 +266,7 @@ public final class WigGui {
 				config.mobHighlightOn = v;
 				WigState.saveConfig();
 			});
-		b.toggle("fill", "Glow", "A glow around each mob: its box is filled and pulses brighter and dimmer, like the one on Hideyho. Off, only an outline is drawn.",
+		b.toggle("fill", "Glow", "The game's own glow outline on mobs that have ESP on, in the mob's colour (seen through walls). Mobs with ESP off get a pulsing filled box instead. Off, only a plain box outline is drawn.",
 			() -> config.mobHighlightFill, v -> {
 				config.mobHighlightFill = v;
 				WigState.saveConfig();

@@ -120,6 +120,16 @@ public final class MobHighlight {
 		}
 	}
 
+	/** The colour (ARGB) of the game's own glow outline for this entity, or 0 when it should not get one. */
+	public static int glowColour(Entity entity) {
+		WigConfig config = WigState.config;
+		if (!config.mobHighlightOn || !config.mobHighlightFill || found.isEmpty()) {
+			return 0;
+		}
+		WigConfig.MobHighlightEntry mob = found.get(entity.getId());
+		return mob != null && mob.esp ? colour(mob.color) : 0;
+	}
+
 	private static void draw() {
 		WigConfig config = WigState.config;
 		Minecraft mc = Minecraft.getInstance();
@@ -133,10 +143,13 @@ public final class MobHighlight {
 				continue;
 			}
 			WigConfig.MobHighlightEntry mob = hit.getValue();
+			if (glowColour(entity) != 0) {
+				continue; // the game draws a real glow outline on this one
+			}
 			int rgb = colour(mob.color) & 0xFFFFFF;
 			AABB box = entity.getBoundingBox().inflate(0.08);
 			var gizmo = config.mobHighlightFill
-				// a glow: a filled box that pulses brighter and dimmer (the game's own outline glow is not available here)
+				// no real glow possible (not through walls): a filled box that pulses brighter and dimmer
 				? Gizmos.cuboid(box, GizmoStyle.strokeAndFill(((0xB0 + (int) Math.round(pulse * 0x4F)) << 24) | rgb, 3.0F, ((0x30 + (int) Math.round(pulse * 0x50)) << 24) | rgb))
 				: Gizmos.cuboid(box, GizmoStyle.stroke(0xFF000000 | rgb, 2.5F));
 			if (mob.esp) {
