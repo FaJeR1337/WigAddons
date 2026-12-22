@@ -121,9 +121,6 @@ public final class MobHighlight {
 			}
 			String own = entity.hasCustomName() && entity.getCustomName() != null ? entity.getCustomName().getString() : "";
 			WigConfig.MobHighlightEntry hit = match(own, mobs);
-			if (hit == null) {
-				hit = match(entity.getType().getDescription().getString(), mobs);
-			}
 			if (hit != null) {
 				found.put(entity.getId(), hit);
 			}
