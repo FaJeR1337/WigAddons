@@ -111,6 +111,7 @@ public final class WigGui {
 			new Page("fishing", "Fishing", "Trophy fishing with /wig trophy."),
 			new Page("tablist", "Custom colours", "Your own name and level in the player list, chat and over your head."),
 			new Page("autoclicker", "Autoclicker", "Clicks for you while a key is held."),
+			new Page("highlight", "Mob Highlight", "Boxes the mobs with a name you list, in a colour you pick."),
 			new Page("safari", "Critter Safari", "Helpers for the Critter Safari: finds, highlights, checklist and timers."),
 			new Page("list", "Routes", "Run one of your routes.").inGroup("Misc Scripts"),
 			new Page("routes", "Edit Routes", "Your routes and how they are set up.").inGroup("Misc Scripts"),
@@ -138,6 +139,7 @@ public final class WigGui {
 				case "autoclicker" -> fillAutoclicker(category);
 				case "ritual" -> fillRitual(category);
 				case "safari" -> fillSafari(category);
+				case "highlight" -> fillHighlight(category);
 				case "tiny" -> fillTiny(category);
 				case "hud" -> fillHud(category);
 				case "safety" -> fillSafety(category);
@@ -240,6 +242,58 @@ public final class WigGui {
 			setter.accept(v);
 			com.wiggox.wigaddons.safari.ModConfig.INSTANCE.save();
 		});
+	}
+
+	/** What is typed in the "add a mob" box. */
+	private static String newMobName = "";
+
+	private static void fillHighlight(Page category) {
+		reset(category);
+		PageBuilder b = new PageBuilder(category);
+		WigConfig config = WigState.config;
+		b.toggle("main", "Main Toggle", "Boxes every mob whose name has one of the words below in it.",
+			() -> config.mobHighlightOn, v -> {
+				config.mobHighlightOn = v;
+				WigState.saveConfig();
+			});
+		b.toggle("esp", "ESP", "Shows the boxes through walls. Off, they are hidden behind blocks like anything else.",
+			() -> config.mobHighlightEsp, v -> {
+				config.mobHighlightEsp = v;
+				WigState.saveConfig();
+			});
+		b.toggle("fill", "Fill", "Tints the inside of the boxes too.",
+			() -> config.mobHighlightFill, v -> {
+				config.mobHighlightFill = v;
+				WigState.saveConfig();
+			});
+		b.colour("colour", "Colour", "The colour of the boxes.", () -> config.mobHighlightColor, v -> {
+			config.mobHighlightColor = v;
+			WigState.saveConfig();
+		});
+		b.slider("range", "Range (blocks)", "How far from you mobs are looked for.", 8, 128, 4,
+			() -> config.mobHighlightRange, v -> {
+				config.mobHighlightRange = (int) Math.round(v);
+				WigState.saveConfig();
+			});
+		b.sectionOpen("names", "Mobs to highlight (" + config.mobHighlightNames.size() + ")");
+		b.text("add", "Add a mob", "A word from the name, like Zealot or Enderman: capitals don't matter. Type it, then press Add.", () -> newMobName, v -> newMobName = v);
+		b.button("addbutton", "Add", "Adds what is typed above to the list.", "Add", () -> {
+			String name = newMobName.trim();
+			if (!name.isEmpty() && config.mobHighlightNames.stream().noneMatch(n -> n.equalsIgnoreCase(name))) {
+				config.mobHighlightNames.add(name);
+				WigState.saveConfig();
+			}
+			newMobName = "";
+			refresh("highlight.names");
+		});
+		for (String name : new ArrayList<>(config.mobHighlightNames)) {
+			b.button("remove." + name, name, "Stops highlighting mobs with this in their name.", "Remove", () -> {
+				config.mobHighlightNames.remove(name);
+				WigState.saveConfig();
+				refresh("highlight.names");
+			});
+		}
+		b.endSection();
 	}
 
 	private static void fillTiny(Page category) {

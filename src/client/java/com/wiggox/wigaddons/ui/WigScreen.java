@@ -21,6 +21,8 @@ import net.minecraft.util.FormattedCharSequence;
 public final class WigScreen extends Screen {
 	/** The sections that are open, as "page/key", kept when the screen is rebuilt or opened again. */
 	static final Set<String> OPEN = new HashSet<>();
+	/** The sections that have been shown at least once, for the ones that start open. */
+	static final Set<String> SEEN = new HashSet<>();
 	/** The tab groups that are open. */
 	static final Set<String> OPEN_GROUPS = new HashSet<>();
 

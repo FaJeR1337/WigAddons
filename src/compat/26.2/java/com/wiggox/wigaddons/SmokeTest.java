@@ -6,7 +6,7 @@ import net.minecraft.client.Screenshot;
 
 /** Development only (-Dwigaddons.smoke=true): opens each settings tab on the title screen and takes a picture of it. */
 public final class SmokeTest {
-	private static final String[] TABS = {"about", "list", "routes", "hunt", "zealots", "fishing", "jerry", "experimentation", "tablist", "autoclicker", "ritual", "safari", "tiny", "hud", "safety"};
+	private static final String[] TABS = {"about", "list", "routes", "hunt", "zealots", "fishing", "jerry", "experimentation", "tablist", "autoclicker", "highlight", "ritual", "safari", "tiny", "hud", "safety"};
 	private static int tick;
 
 	private SmokeTest() {
@@ -42,6 +42,9 @@ public final class SmokeTest {
 		} else if (inStep == 0 && step == TABS.length + 1) {
 			com.wiggox.wigaddons.HudPositionScreen.open();
 		} else if (inStep == 0) {
+			if (tab.equals("highlight") && WigState.config.mobHighlightNames.isEmpty()) {
+				WigState.config.mobHighlightNames.addAll(java.util.List.of("Zealot", "Enderman"));
+			}
 			com.wiggox.wigaddons.gui.WigGui.open(tab);
 			if (Boolean.getBoolean("wigaddons.smoke.expand")) {
 				com.wiggox.wigaddons.gui.WigGui.smokeExpand();

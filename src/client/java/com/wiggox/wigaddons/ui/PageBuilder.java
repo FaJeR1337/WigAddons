@@ -41,6 +41,14 @@ public final class PageBuilder {
 		open.push(section);
 	}
 
+	/** A section that is open the first time the screen shows it. */
+	public void sectionOpen(String key, String name) {
+		Entries.Section section = new Entries.Section(key, name, null);
+		section.openFirst = true;
+		add(section);
+		open.push(section);
+	}
+
 	public void endSection() {
 		if (!open.isEmpty()) {
 			open.pop();

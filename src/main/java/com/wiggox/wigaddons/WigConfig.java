@@ -111,6 +111,13 @@ public final class WigConfig {
 	public boolean ritualCraft = false;
 	/** Tiny Dancer does the jumps, sneaks and punches the cues ask for (the player moves around), after a reaction time of this many milliseconds. */
 	public boolean tinyDancerOn = false;
+	/** Mob Highlight: boxes the mobs with one of these words in their name, through walls with ESP, in this colour. */
+	public boolean mobHighlightOn = false;
+	public boolean mobHighlightEsp = true;
+	public boolean mobHighlightFill = true;
+	public String mobHighlightColor = "#FF5555";
+	public int mobHighlightRange = 64;
+	public java.util.List<String> mobHighlightNames = new java.util.ArrayList<>();
 	/** How long each key is held, in milliseconds: the jump, the punch, and the sneak (the not jumping and not sneaking are held for the same time). */
 	public int tinyJumpHold = 250;
 	public int tinyPunchHold = 100;
@@ -454,6 +461,13 @@ public final class WigConfig {
 		ritualEssenceOfDragons = Math.max(0, Math.min(10, ritualEssenceOfDragons));
 		ritualEchoOfEssence = Math.max(0, Math.min(10, ritualEchoOfEssence));
 		ritualEchoOfEchoes = Math.max(0, Math.min(10, ritualEchoOfEchoes));
+		if (mobHighlightNames == null) {
+			mobHighlightNames = new java.util.ArrayList<>();
+		}
+		mobHighlightRange = Math.max(8, Math.min(200, mobHighlightRange));
+		if (mobHighlightColor == null || !mobHighlightColor.matches("#?[0-9a-fA-F]{6}")) {
+			mobHighlightColor = d.mobHighlightColor;
+		}
 		tinyJumpHold = Math.max(50, Math.min(3000, tinyJumpHold));
 		tinyPunchDelay = Math.max(0, Math.min(5000, tinyPunchDelay));
 		tinyPunchHold = Math.max(50, Math.min(3000, tinyPunchHold));

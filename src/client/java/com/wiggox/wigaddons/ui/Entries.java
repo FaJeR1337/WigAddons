@@ -656,6 +656,8 @@ final class Entries {
 		private float anim = -1;
 		private float hover;
 		private boolean init;
+		/** Open the first time it is shown (and then as the player leaves it). */
+		boolean openFirst;
 
 		Section(String key, String name, Supplier<ItemStack> icon) {
 			super(key, name, "");
@@ -670,6 +672,10 @@ final class Entries {
 			if (!init) {
 				init = true;
 				open = WigScreen.OPEN.contains(path());
+				if (openFirst && WigScreen.SEEN.add(path())) {
+					open = true;
+					WigScreen.OPEN.add(path());
+				}
 				anim = open ? 1 : 0;
 			}
 		}
