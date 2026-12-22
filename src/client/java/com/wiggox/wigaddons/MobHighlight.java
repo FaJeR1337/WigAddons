@@ -26,7 +26,7 @@ public final class MobHighlight {
 
 	private static int ticks;
 	/** The mobs found by the last scan, by entity id. */
-	private static final Map<Integer, Integer> found = new HashMap<>();
+	private static final Map<Integer, WigConfig.MobHighlightEntry> found = new HashMap<>();
 
 	private MobHighlight() {
 	}
@@ -42,33 +42,32 @@ public final class MobHighlight {
 		});
 	}
 
-	/** The colour in the settings (#rrggbb) as an opaque ARGB number. */
-	static int colour() {
+	/** A colour kept as #rrggbb as an opaque ARGB number. */
+	static int colour(String hex) {
 		try {
-			String digits = WigState.config.mobHighlightColor.trim().replace("#", "");
-			return 0xFF000000 | Integer.parseInt(digits, 16);
+			return 0xFF000000 | Integer.parseInt(hex.trim().replace("#", ""), 16);
 		} catch (RuntimeException e) {
 			return 0xFFFF5555;
 		}
 	}
 
-	/** Whether a name has one of the words in it, ignoring capitals. */
-	static boolean matches(String name, List<String> words) {
+	/** The first listed mob that has its word in the name, or null. */
+	static WigConfig.MobHighlightEntry match(String name, List<WigConfig.MobHighlightEntry> mobs) {
 		if (name == null) {
-			return false;
+			return null;
 		}
 		String lower = name.toLowerCase(Locale.ROOT);
-		for (String word : words) {
-			if (word != null && !word.isBlank() && lower.contains(word.trim().toLowerCase(Locale.ROOT))) {
-				return true;
+		for (WigConfig.MobHighlightEntry mob : mobs) {
+			if (mob.name != null && !mob.name.isBlank() && lower.contains(mob.name.trim().toLowerCase(Locale.ROOT))) {
+				return mob;
 			}
 		}
-		return false;
+		return null;
 	}
 
 	private static void tick(Minecraft mc) {
 		WigConfig config = WigState.config;
-		if (!config.mobHighlightOn || mc.level == null || mc.player == null || config.mobHighlightNames.isEmpty()) {
+		if (!config.mobHighlightOn || mc.level == null || mc.player == null || config.mobHighlightMobs.isEmpty()) {
 			found.clear();
 			return;
 		}
@@ -76,7 +75,7 @@ public final class MobHighlight {
 			return;
 		}
 		ticks = 0;
-		List<String> words = new ArrayList<>(config.mobHighlightNames);
+		List<WigConfig.MobHighlightEntry> mobs = new ArrayList<>(config.mobHighlightMobs);
 		double range = config.mobHighlightRange;
 		List<Entity> around = mc.level.getEntities((Entity) null, mc.player.getBoundingBox().inflate(range));
 		found.clear();
@@ -86,7 +85,8 @@ public final class MobHighlight {
 			}
 			if (entity instanceof ArmorStand) {
 				// a name tag stand floating over a mob: the mob under it is the one to box
-				if (entity.hasCustomName() && entity.getCustomName() != null && matches(entity.getCustomName().getString(), words)) {
+				WigConfig.MobHighlightEntry tagged = entity.hasCustomName() && entity.getCustomName() != null ? match(entity.getCustomName().getString(), mobs) : null;
+				if (tagged != null) {
 					Entity body = null;
 					double best = Double.MAX_VALUE;
 					for (Entity other : around) {
@@ -101,7 +101,7 @@ public final class MobHighlight {
 						}
 					}
 					if (body != null) {
-						found.put(body.getId(), body.getId());
+						found.put(body.getId(), tagged);
 					}
 				}
 				continue;
@@ -110,8 +110,12 @@ public final class MobHighlight {
 				continue;
 			}
 			String own = entity.hasCustomName() && entity.getCustomName() != null ? entity.getCustomName().getString() : "";
-			if (matches(own, words) || matches(entity.getType().getDescription().getString(), words)) {
-				found.put(entity.getId(), entity.getId());
+			WigConfig.MobHighlightEntry hit = match(own, mobs);
+			if (hit == null) {
+				hit = match(entity.getType().getDescription().getString(), mobs);
+			}
+			if (hit != null) {
+				found.put(entity.getId(), hit);
 			}
 		}
 	}
@@ -122,16 +126,17 @@ public final class MobHighlight {
 		if (!config.mobHighlightOn || mc.level == null || found.isEmpty()) {
 			return;
 		}
-		int colour = colour();
-		int fill = (0x38 << 24) | (colour & 0xFFFFFF);
-		for (int id : found.values()) {
-			Entity entity = mc.level.getEntity(id);
+		for (Map.Entry<Integer, WigConfig.MobHighlightEntry> hit : found.entrySet()) {
+			Entity entity = mc.level.getEntity(hit.getKey());
 			if (entity == null || !entity.isAlive()) {
 				continue;
 			}
+			WigConfig.MobHighlightEntry mob = hit.getValue();
+			int colour = colour(mob.color);
+			int fill = (0x38 << 24) | (colour & 0xFFFFFF);
 			AABB box = entity.getBoundingBox().inflate(0.05);
 			var gizmo = config.mobHighlightFill ? Gizmos.cuboid(box, GizmoStyle.strokeAndFill(colour, 2.5F, fill)) : Gizmos.cuboid(box, GizmoStyle.stroke(colour, 2.5F));
-			if (config.mobHighlightEsp) {
+			if (mob.esp) {
 				gizmo.setAlwaysOnTop();
 			}
 		}

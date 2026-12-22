@@ -42,12 +42,12 @@ public final class SmokeTest {
 		} else if (inStep == 0 && step == TABS.length + 1) {
 			com.wiggox.wigaddons.HudPositionScreen.open();
 		} else if (inStep == 0) {
-			if (tab.equals("highlight") && WigState.config.mobHighlightNames.isEmpty()) {
-				WigState.config.mobHighlightNames.addAll(java.util.List.of("Zealot", "Enderman"));
-			}
 			com.wiggox.wigaddons.gui.WigGui.open(tab);
 			if (Boolean.getBoolean("wigaddons.smoke.expand")) {
 				com.wiggox.wigaddons.gui.WigGui.smokeExpand();
+			}
+			if (tab.equals("highlight")) {
+				com.wiggox.wigaddons.gui.WigGui.smokeScroll("highlight", "mob.Skeleton");
 			}
 		}
 		if (inStep == 25) {

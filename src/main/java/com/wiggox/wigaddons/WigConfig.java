@@ -117,7 +117,26 @@ public final class WigConfig {
 	public boolean mobHighlightFill = true;
 	public String mobHighlightColor = "#FF5555";
 	public int mobHighlightRange = 64;
+	/** The old plain list of names, only read to move them into the list below. */
 	public java.util.List<String> mobHighlightNames = new java.util.ArrayList<>();
+
+	/** One mob to highlight: a word from its name, and its own colour and ESP setting. */
+	public static final class MobHighlightEntry {
+		public String name = "";
+		public String color = "#FF5555";
+		public boolean esp = true;
+
+		public MobHighlightEntry() {
+		}
+
+		public MobHighlightEntry(String name, String color, boolean esp) {
+			this.name = name;
+			this.color = color;
+			this.esp = esp;
+		}
+	}
+
+	public java.util.List<MobHighlightEntry> mobHighlightMobs = new java.util.ArrayList<>();
 	/** The list has been given its starting mobs once (so removing them all leaves it empty). */
 	public boolean mobHighlightSeeded = false;
 	/** How long each key is held, in milliseconds: the jump, the punch, and the sneak (the not jumping and not sneaking are held for the same time). */
@@ -463,13 +482,31 @@ public final class WigConfig {
 		ritualEssenceOfDragons = Math.max(0, Math.min(10, ritualEssenceOfDragons));
 		ritualEchoOfEssence = Math.max(0, Math.min(10, ritualEchoOfEssence));
 		ritualEchoOfEchoes = Math.max(0, Math.min(10, ritualEchoOfEchoes));
-		if (mobHighlightNames == null) {
+		if (mobHighlightMobs == null) {
+			mobHighlightMobs = new java.util.ArrayList<>();
+		}
+		// names from the old list move over, with the colour and ESP setting there were
+		if (mobHighlightNames != null && !mobHighlightNames.isEmpty()) {
+			for (String name : mobHighlightNames) {
+				mobHighlightMobs.add(new MobHighlightEntry(name, mobHighlightColor, mobHighlightEsp));
+			}
 			mobHighlightNames = new java.util.ArrayList<>();
+			mobHighlightSeeded = true;
+		}
+		mobHighlightMobs.removeIf(m -> m == null || m.name == null || m.name.isBlank());
+		for (MobHighlightEntry m : mobHighlightMobs) {
+			if (m.color == null || !m.color.matches("#?[0-9a-fA-F]{6}")) {
+				m.color = "#FF5555";
+			}
 		}
 		if (!mobHighlightSeeded) {
-			// a few common ones to start with, so there is something to see
-			if (mobHighlightNames.isEmpty()) {
-				mobHighlightNames.addAll(java.util.List.of("Zombie", "Skeleton", "Creeper", "Spider", "Enderman", "Zealot"));
+			// a few common ones to start with, each in a colour of its own, so there is something to see
+			if (mobHighlightMobs.isEmpty()) {
+				String[] starting = {"Zombie", "Skeleton", "Creeper", "Spider", "Enderman", "Zealot"};
+				String[] colours = {"#55FF55", "#FFFFFF", "#FFAA00", "#AA00AA", "#FF55FF", "#FF5555"};
+				for (int i = 0; i < starting.length; i++) {
+					mobHighlightMobs.add(new MobHighlightEntry(starting[i], colours[i], true));
+				}
 			}
 			mobHighlightSeeded = true;
 		}

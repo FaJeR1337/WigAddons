@@ -102,6 +102,13 @@ public final class WigGui {
 		}
 	}
 
+	/** Development only (see SmokeTest): scrolls the open screen to a row. */
+	public static void smokeScroll(String page, String key) {
+		if (shown != null) {
+			shown.scrollTo(page, key);
+		}
+	}
+
 	/** Makes the tabs. */
 	private static void makePages() {
 		categories = List.of(
@@ -251,14 +258,9 @@ public final class WigGui {
 		reset(category);
 		PageBuilder b = new PageBuilder(category);
 		WigConfig config = WigState.config;
-		b.toggle("main", "Main Toggle", "Boxes every mob whose name has one of the words below in it.",
+		b.toggle("main", "Main Toggle", "Boxes every mob whose name has one of the words in the list below. Each one has its own colour and ESP setting.",
 			() -> config.mobHighlightOn, v -> {
 				config.mobHighlightOn = v;
-				WigState.saveConfig();
-			});
-		b.toggle("esp", "ESP", "Shows the boxes through walls. Off, they are hidden behind blocks like anything else.",
-			() -> config.mobHighlightEsp, v -> {
-				config.mobHighlightEsp = v;
 				WigState.saveConfig();
 			});
 		b.toggle("fill", "Fill", "Tints the inside of the boxes too.",
@@ -266,34 +268,41 @@ public final class WigGui {
 				config.mobHighlightFill = v;
 				WigState.saveConfig();
 			});
-		b.colour("colour", "Colour", "The colour of the boxes.", () -> config.mobHighlightColor, v -> {
-			config.mobHighlightColor = v;
-			WigState.saveConfig();
-		});
 		b.slider("range", "Range (blocks)", "How far from you mobs are looked for.", 8, 128, 4,
 			() -> config.mobHighlightRange, v -> {
 				config.mobHighlightRange = (int) Math.round(v);
 				WigState.saveConfig();
 			});
-		b.sectionOpen("names", "Mobs to highlight (" + config.mobHighlightNames.size() + ")");
+		b.sectionOpen("names", "Mobs to highlight (" + config.mobHighlightMobs.size() + ")");
 		b.text("add", "Add a mob", "A word from the name, like Zealot or Enderman: capitals don't matter. Type it, then press Add.", () -> newMobName, v -> newMobName = v);
-		b.button("addbutton", "Add", "Adds what is typed above to the list.", "Add", () -> {
+		b.button("addbutton", "Add", "Adds what is typed above to the list, with its own colour and ESP.", "Add", () -> {
 			String name = newMobName.trim();
-			if (!name.isEmpty() && config.mobHighlightNames.stream().noneMatch(n -> n.equalsIgnoreCase(name))) {
-				config.mobHighlightNames.add(name);
+			if (!name.isEmpty() && config.mobHighlightMobs.stream().noneMatch(m -> m.name.equalsIgnoreCase(name))) {
+				config.mobHighlightMobs.add(new WigConfig.MobHighlightEntry(name, "#FF5555", true));
 				WigState.saveConfig();
 			}
 			newMobName = "";
 			refresh("highlight.names");
 		});
-		for (String name : new ArrayList<>(config.mobHighlightNames)) {
-			b.button("remove." + name, name, "Stops highlighting mobs with this in their name.", "Remove", () -> {
-				config.mobHighlightNames.remove(name);
-				WigState.saveConfig();
-				refresh("highlight.names");
-			});
-		}
 		b.endSection();
+		// each mob is a section of its own, with its own ESP and colour
+		for (WigConfig.MobHighlightEntry mob : new ArrayList<>(config.mobHighlightMobs)) {
+			b.section("mob." + mob.name, mob.name);
+			b.toggle("esp", "ESP", "Shows this mob's box through walls. Off, it hides behind blocks.", () -> mob.esp, v -> {
+				mob.esp = v;
+				WigState.saveConfig();
+			});
+			b.colour("colour", "Colour", "The colour of this mob's box.", () -> mob.color, v -> {
+				mob.color = v;
+				WigState.saveConfig();
+			});
+			b.button("remove", "Remove", "Takes this mob off the list.", "Remove", () -> {
+				config.mobHighlightMobs.remove(mob);
+				WigState.saveConfig();
+				refresh(null);
+			});
+			b.endSection();
+		}
 	}
 
 	private static void fillTiny(Page category) {
