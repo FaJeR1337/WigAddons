@@ -105,7 +105,7 @@ public final class WigGui {
 	/** Makes the tabs. */
 	private static void makePages() {
 		categories = List.of(
-			new Page("about", "About", "What WigAddons is."),
+			new Page("about", "About", "Basic QOL mod for Hypixel Skyblock."),
 			new Page("hunt", "Hunt", "Hunting mobs with /wig kill."),
 			new Page("zealots", "Zealots", "/wig zealots"),
 			new Page("fishing", "Fishing", "Trophy fishing with /wig trophy."),
@@ -153,10 +153,9 @@ public final class WigGui {
 
 	// ---- About ----
 
+	/** Nothing but the description under the title. */
 	private static void fillAbout(Page category) {
 		reset(category);
-		PageBuilder b = new PageBuilder(category);
-		b.info("about", "WigAddons", "Basic QOL mod for Hypixel Skyblock.");
 	}
 
 	// ---- Routes (to run) ----
