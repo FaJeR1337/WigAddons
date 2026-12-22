@@ -266,7 +266,7 @@ public final class WigGui {
 				config.mobHighlightOn = v;
 				WigState.saveConfig();
 			});
-		b.toggle("fill", "Glow", "The game's own glow outline on mobs that have ESP on, in the mob's colour (seen through walls). Mobs with ESP off get a pulsing filled box instead. Off, only a plain box outline is drawn.",
+		b.toggle("fill", "Glow", "The game's own glow outline on every listed mob, in the mob's colour (seen through walls). Off, a plain box is drawn instead, and the ESP setting of each mob decides if it shows through walls.",
 			() -> config.mobHighlightFill, v -> {
 				config.mobHighlightFill = v;
 				WigState.saveConfig();
