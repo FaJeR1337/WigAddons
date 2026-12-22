@@ -48,13 +48,11 @@ public final class Runner {
 	private static Route runRouteForHud;
 	private static long runStartNanos;
 	private static boolean jump;
-	/** Following a player instead of running a route: the planner and where the player is found. */
+	/** The path planner of a hunt, trophy fishing or a Jerry kill: walks to wherever it is aimed. */
 	private static FollowPlanner planner;
-	private static java.util.function.Supplier<FollowPlanner.Target> followSource;
 	private static final ViewSmoother yawSmoother = new ViewSmoother();
 	private static final ViewSmoother pitchSmoother = new ViewSmoother();
-	private static String followName;
-	/** Hunting mobs (/wig kill) instead of following a player: the planner is aimed at one mob at a time. */
+	/** Hunting mobs (/wig kill): the planner is aimed at one mob at a time. */
 	private static boolean hunting;
 	private static final ZealotHunter HUNTER = new ZealotHunter();
 	private static final Random HUNT_RANDOM = new Random();
@@ -143,7 +141,6 @@ public final class Runner {
 	/** A mob that has just stepped out of sight is still gone for this many ticks, so a pillar edge doesn't make the target flicker. */
 	private static final int SIGHT_GRACE_TICKS = 15;
 	private static double followDistance = Double.NaN;
-	private static boolean followWasLost;
 	/** Which movement keys the input mixin presses: forward 1 / back -1, and sprint. */
 	private static int moveForward = 1;
 	private static boolean sprintOn = true;
@@ -185,7 +182,7 @@ public final class Runner {
 	private Runner() {
 	}
 
-	/** A route is being run, or a player is being followed. */
+	/** A route is being run, or a hunt, fishing or a Jerry kill. */
 	private static boolean active() {
 		return follower != null || planner != null;
 	}
@@ -194,7 +191,7 @@ public final class Runner {
 		return active();
 	}
 
-	/** What is being run, for the HUD: the route's name, or "Following Name". Null when nothing is. */
+	/** What is being run, for the HUD: the route's name, or what is being done. Null when nothing is. */
 	public static String runningName() {
 		if (follower != null) {
 			return runName;
@@ -208,7 +205,7 @@ public final class Runner {
 		if (hunting && planner != null) {
 			return "Hunting " + cfg().killName;
 		}
-		return planner != null ? "Following " + followName : null;
+		return null;
 	}
 
 	public static boolean runningOnLoop() {
@@ -219,12 +216,7 @@ public final class Runner {
 		return follower == null ? null : runRouteForHud;
 	}
 
-	/** What is being followed along, for drawing: null when no player is being followed. */
-	public static FollowPlanner.Snapshot followTrail() {
-		return planner == null ? null : planner.snapshot();
-	}
-
-	/** Blocks to the player being followed, or NaN when no player is being followed. */
+	/** Blocks to the mob being hunted, or NaN when nothing is. */
 	public static double followDistance() {
 		return planner == null ? Double.NaN : followDistance;
 	}
@@ -263,7 +255,6 @@ public final class Runner {
 			return;
 		}
 		planner = null;
-		followSource = null;
 		hunting = false;
 		moveForward = 1;
 		sprintOn = true;
@@ -295,19 +286,7 @@ public final class Runner {
 		resetTeleportCheck();
 	}
 
-	/**
-	 * Starts following a player: walks the path they walk, keeping a few blocks behind, looking at them.
-	 *
-	 * @param source where the player is right now, or null when they can't be seen
-	 */
-	public static void startFollow(String name, java.util.function.Supplier<FollowPlanner.Target> source) {
-		beginRun(name, source);
-		if (planner != null) {
-			hudBegin("follow:" + name, "Following " + name, null, false, false);
-		}
-	}
-
-	private static void beginRun(String name, java.util.function.Supplier<FollowPlanner.Target> source) {
+	private static void beginRun(String name) {
 		Minecraft mc = Minecraft.getInstance();
 		LocalPlayer player = mc.player;
 		if (player == null) {
@@ -316,16 +295,13 @@ public final class Runner {
 		if (active()) {
 			end();
 		}
-		followName = name;
 		hunting = false;
 		fishing = false;
-		followSource = source;
 		yawSmoother.reset();
 		pitchSmoother.reset();
 		planner = new FollowPlanner(FollowPlanner.Params.of(cfg()), new Random());
 		planner.setTerrain(new WorldTerrain());
 		followDistance = Double.NaN;
-		followWasLost = false;
 		follower = null;
 		runRoute = null;
 		runName = null;
@@ -366,7 +342,7 @@ public final class Runner {
 	}
 
 	private static void startHunt(boolean zealots) {
-		beginRun("mobs", () -> null);
+		beginRun("mobs");
 		protBlocked = false;
 		zealotsRun = zealots;
 		hudBegin(zealots ? "zealots" : "hunt", "Hunting " + (zealots ? WigState.zealots.killName : WigState.config.killName), null, false, zealots);
@@ -470,7 +446,6 @@ public final class Runner {
 		macroCountdown = -1;
 		follower = null;
 		planner = null;
-		followSource = null;
 		moveForward = 1;
 		sprintOn = true;
 		lastOutput = null;
@@ -569,8 +544,6 @@ public final class Runner {
 				fishTick(mc, player);
 			} else if (hunting) {
 				huntTick(mc, player);
-			} else {
-				followTick(mc, player);
 			}
 			return;
 		}
@@ -1062,7 +1035,7 @@ public final class Runner {
 			Chat.error("Hold a fishing rod in your main hand first.");
 			return;
 		}
-		beginRun("fishing", () -> null);
+		beginRun("fishing");
 		fishing = true;
 		hudBegin("fishing", "Trophy fishing", null, false, false);
 		fishX = player.getX();
@@ -2210,40 +2183,6 @@ public final class Runner {
 		return mobs;
 	}
 
-	/** One tick of following: walk the trail, keep the distance, look at the player. */
-	private static void followTick(Minecraft mc, LocalPlayer player) {
-		FollowPlanner.Target target = followSource.get();
-		FollowPlanner.Output out = planner.tick(player.getX(), player.getY(), player.getZ(), player.getYRot(), target, player.onGround(), player.horizontalCollision);
-		followDistance = out.distance();
-		switch (out.status()) {
-			case LOST -> {
-				stop("lost sight of " + followName);
-				return;
-			}
-			case STUCK -> {
-				stop("you seem to be stuck");
-				return;
-			}
-			case LOST_WAITING -> {
-				if (!followWasLost) {
-					followWasLost = true;
-					Chat.info("Lost sight of " + followName + ". Going to where they were last seen and waiting " + cfg().followLostSeconds + " seconds.");
-				}
-			}
-			default -> followWasLost = false;
-		}
-		moveForward = out.forward();
-		strafe = out.strafe();
-		sprintOn = out.sprint();
-		jump = out.jump();
-		aimYaw = FollowPlanner.yawToward(player.getX(), player.getZ(), out.lookX(), out.lookZ());
-		pitchTarget = FollowPlanner.pitchToward(player.getX(), player.getEyeY(), player.getZ(), out.lookX(), out.lookY(), out.lookZ());
-		pitchTarget = closeLookPitch(player, out.lookX(), out.lookZ(), pitchTarget);
-		haveAim = true;
-		turnPerTick = RouteFollower.wrapDegrees(player.getYRot() - yawAtLastTick);
-		yawAtLastTick = player.getYRot();
-	}
-
 	private static void pickPitch() {
 		Double set = runRoute.pitch();
 		pitchTarget = set == null ? Double.NaN : RouteFollower.pitchTarget(set, runRoute.randomizePitch(), PITCH_RANDOM);
@@ -2268,13 +2207,14 @@ public final class Runner {
 		if (fishing) {
 			fishStep(mc, player); // between ticks too, so the delays are not rounded up to whole ticks
 		}
-		boolean following = followSource != null;
-		// hunting can have its own fastest turn, apart from the one routes (and following) use
+		// hunting can have its own fastest turn, apart from the one routes use
 		double turnSpeed = hunting ? cfg().killTurnSpeed : runTurnSpeed;
+		// the planner's runs (a hunt, fishing, a Jerry) ease their turns; a route's turn is a fixed speed
+		boolean smooth = planner != null;
 		double smoothing = !hunting ? cfg().followTurnSmoothing : huntPrecise ? cfg().killCloseSmoothing : cfg().killTurnSmoothing;
 		if (haveAim) {
 			double before = player.getYRot();
-			float yaw = (float) (following
+			float yaw = (float) (smooth
 				? before + yawSmoother.step(RouteFollower.wrapDegrees(aimYaw - before), frameTicks, smoothing, turnSpeed)
 				: RouteFollower.stepYaw(before, aimYaw, turnSpeed * frameTicks));
 			player.setYRot(yaw);
@@ -2284,7 +2224,7 @@ public final class Runner {
 			lastFrameTicks = frameTicks;
 		}
 		if (!Double.isNaN(pitchTarget)) {
-			float pitch = (float) (following
+			float pitch = (float) (smooth
 				? player.getXRot() + pitchSmoother.step(pitchTarget - player.getXRot(), frameTicks, smoothing, turnSpeed)
 				: RouteFollower.stepToward(player.getXRot(), pitchTarget, turnSpeed * frameTicks));
 			player.setXRot(pitch);

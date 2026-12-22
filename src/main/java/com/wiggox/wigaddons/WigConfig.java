@@ -50,7 +50,6 @@ public final class WigConfig {
 	public double followLookInterval = 0;
 	/** About how many ticks following takes to settle a turn of the view; the turning eases in and out. 0 turns at full speed. */
 	public double followTurnSmoothing = 4;
-	public boolean followShowTrail = false;
 	/** Hunting (/wig kill): what to go for, and what to go for first. A name matches when it contains this text, ignoring case. */
 	public String killName = "Zealot";
 	public String killSpecialName = "Special Zealot";

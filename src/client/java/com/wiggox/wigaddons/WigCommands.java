@@ -27,21 +27,6 @@ public final class WigCommands {
 		return b.buildFuture();
 	};
 
-	/** Names of the other players in range, for completing /wig follow. */
-	private static final SuggestionProvider<FabricClientCommandSource> NEARBY_PLAYERS = (c, b) -> {
-		Minecraft mc = Minecraft.getInstance();
-		if (mc.level != null) {
-			String prefix = b.getRemaining().toLowerCase(Locale.ROOT);
-			for (AbstractClientPlayer other : mc.level.players()) {
-				String name = other.getGameProfile().name();
-				if (other != mc.player && name.toLowerCase(Locale.ROOT).startsWith(prefix)) {
-					b.suggest(name);
-				}
-			}
-		}
-		return b.buildFuture();
-	};
-
 	private static String pendingDelete;
 	private static long pendingDeleteAt;
 
@@ -130,10 +115,6 @@ public final class WigCommands {
 				}
 				return 1;
 			}))
-			.then(ClientCommands.literal("follow")
-				.executes(c -> follow(null))
-				.then(ClientCommands.argument("player", StringArgumentType.word()).suggests(NEARBY_PLAYERS)
-					.executes(c -> follow(StringArgumentType.getString(c, "player")))))
 			.then(ClientCommands.literal("heads")
 				.executes(c -> {
 					HeadScanner.showing = !HeadScanner.showing;
@@ -163,15 +144,6 @@ public final class WigCommands {
 				}))
 				.then(ClientCommands.literal("tablist").executes(c -> TabListDebug.print())
 					.then(ClientCommands.argument("text", StringArgumentType.greedyString()).executes(c -> TabListDebug.print(StringArgumentType.getString(c, "text"))))))
-			.then(ClientCommands.literal("trail").executes(c -> {
-				WigState.config.followShowTrail = !WigState.config.followShowTrail;
-				WigState.saveConfig();
-				Chat.info("The follow trail is " + (WigState.config.followShowTrail ? "shown" : "hidden") + ".");
-				return 1;
-			}))
-			.then(ClientCommands.literal("lookwall")
-				.then(ClientCommands.literal("on").executes(c -> setLookWall(true)))
-				.then(ClientCommands.literal("off").executes(c -> setLookWall(false))))
 			.then(ClientCommands.literal("hud")
 				.executes(c -> toggleHud())
 				.then(ClientCommands.literal("position").executes(c -> {
@@ -400,51 +372,6 @@ public final class WigCommands {
 		return v == Math.rint(v) ? String.valueOf((long) v) : String.valueOf(v);
 	}
 
-	/** /wig follow <player>, or /wig follow while looking at a player. */
-	private static int follow(String typed) {
-		Minecraft mc = Minecraft.getInstance();
-		if (mc.player == null || mc.level == null) {
-			return 0;
-		}
-		AbstractClientPlayer target = null;
-		if (typed == null) {
-			if (mc.crosshairPickEntity instanceof AbstractClientPlayer looked && looked != mc.player) {
-				target = looked;
-			} else {
-				Chat.error("Look at a player, or give a name: /wig follow <player>.");
-				return 0;
-			}
-		} else {
-			for (AbstractClientPlayer other : mc.level.players()) {
-				if (other != mc.player && other.getGameProfile().name().equalsIgnoreCase(typed)) {
-					target = other;
-				}
-			}
-			if (target == null) {
-				Chat.error(typed + " isn't near you. Players can only be followed while they are in range.");
-				return 0;
-			}
-		}
-		java.util.UUID id = target.getUUID();
-		String name = target.getGameProfile().name();
-		if (WigState.editing != null) {
-			EditMode.leave();
-		}
-		Runner.startFollow(name, () -> {
-			if (mc.level == null) {
-				return null;
-			}
-			for (AbstractClientPlayer other : mc.level.players()) {
-				if (other.getUUID().equals(id)) {
-					return new FollowPlanner.Target(other.getX(), other.getY(), other.getZ(), other.getEyeY());
-				}
-			}
-			return null;
-		});
-		Chat.info("Following " + name + ". The mouse is locked. /wig stop, a movement key or any screen stops it.");
-		return 1;
-	}
-
 	private static int stop() {
 		if (RitualSacrifice.isActive()) {
 			RitualSacrifice.stop("you used /wig stop");
@@ -539,13 +466,6 @@ public final class WigCommands {
 			WigState.select("");
 		}
 		Chat.info("Deleted " + route.name() + ".");
-		return 1;
-	}
-
-	private static int setLookWall(boolean on) {
-		WigState.config.followLookOnlyWhenVisible = on;
-		WigState.saveConfig();
-		Chat.info("When following, you " + (on ? "stop looking at the player while a wall is between you." : "always look at the player."));
 		return 1;
 	}
 

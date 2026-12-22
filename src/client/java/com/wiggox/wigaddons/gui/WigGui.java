@@ -168,7 +168,6 @@ public final class WigGui {
 			new DynCategory("about", "About", "What WigAddons is."),
 			new DynCategory("list", "Routes", "Run one of your routes."),
 			new DynCategory("routes", "Edit Routes", "Your routes and how they are set up."),
-			new DynCategory("follow", "Follow", "Following a player with /wig follow."),
 			new DynCategory("hunt", "Hunt", "Hunting mobs with /wig kill."),
 			new DynCategory("zealots", "Zealots", "/wig zealots"),
 			new DynCategory("fishing", "Fishing", "Trophy fishing with /wig trophy."),
@@ -202,7 +201,6 @@ public final class WigGui {
 				case "about" -> fillAbout(category);
 				case "list" -> fillList(category);
 				case "routes" -> fillRoutes(category);
-				case "follow" -> fillFollow(category);
 				case "hunt" -> fillHunt(category);
 				case "zealots" -> fillZealots(category);
 				case "fishing" -> fillFishing(category);
@@ -258,43 +256,7 @@ public final class WigGui {
 		}
 	}
 
-	// ---- Follow ----
-
-	private static void fillFollow(DynCategory category) {
-		reset(category);
-		OptionBuilder b = new OptionBuilder(category, CONFIG);
-		WigConfig config = WigState.config;
-		b.info("how", "How it works", "Type /wig follow <player> (or look at a player and type /wig follow). You walk the path they walk, keep a few blocks back and look at them. /wig stop ends it.");
-		followNumber(b, "stop", "Stop distance", "You stop walking when you are this many blocks from them.", () -> config.followStopDistance, v -> config.followStopDistance = v, 0, 20);
-		followNumber(b, "resume", "Resume distance", "You start walking again when they are further than this many blocks away. It has to be more than the stop distance, so you don't keep starting and stopping.",
-			() -> config.followResumeDistance, v -> config.followResumeDistance = v, 0, 40);
-		followNumber(b, "sprint", "Sprint distance", "You sprint while they are at least this far away, and walk when nearer.", () -> config.followSprintDistance, v -> config.followSprintDistance = v, 0, 60);
-		followNumber(b, "lost", "Wait when lost", "Seconds to wait at the last place they were seen, after losing sight of them, before stopping.", () -> config.followLostSeconds, v -> config.followLostSeconds = v, 0, 120);
-		followNumber(b, "look", "Look radius", "Blocks around their head that you look within: a new random spot every second or two, so the view isn't fixed on one point. 0 looks right at their head.",
-			() -> config.followLookRadius, v -> config.followLookRadius = v, 0, 3);
-		followNumber(b, "relook", "Look again every", "Seconds between looking at the player again. In between, the view holds still instead of tracking them every tick. 0 keeps the view on them all the time.",
-			() -> config.followLookInterval, v -> config.followLookInterval = v, 0, 30);
-		followNumber(b, "smooth", "Turn smoothing", "About how many ticks the view takes to settle a turn while following. The turning eases in and out instead of snapping. 0 turns at full speed with no easing.",
-			() -> config.followTurnSmoothing, v -> config.followTurnSmoothing = v, 0, 20);
-		b.toggle("trail", "Show trail", "Draws the trail you are following in the world, for debugging: orange dots and lines where the player walked, a green dot at the point you are walking to (with a cyan line to it), and a red dot where they were last seen.",
-			() -> config.followShowTrail, v -> {
-				config.followShowTrail = v;
-				WigState.saveConfig();
-			});
-		b.toggle("lookwall", "Stop looking behind walls", "Stops looking at the player while a wall is between you, and looks where you are walking instead. The view only switches once it has been blocked (or clear) for half a second.",
-			() -> config.followLookOnlyWhenVisible, v -> {
-				config.followLookOnlyWhenVisible = v;
-				WigState.saveConfig();
-			});
-		followNumber(b, "jumpcost", "Jump cost (blocks)", "How much a step up that needs a jump counts against a path, in blocks of walking. The higher it is, the further the path goes round to avoid jumping, so it only jumps when there is no walk of about that many extra blocks that avoids it. Used when following and hunting.",
-			() -> config.pathJumpCost, v -> config.pathJumpCost = v, 0, 50);
-		b.toggle("nojump", "Never jump", "Never jump while following.", () -> config.followNeverJump, v -> {
-			config.followNeverJump = v;
-			WigState.saveConfig();
-		});
-	}
-
-	/** A number setting for following, as a text field (fractions get cut off in the slider's small box). */
+	/** A number setting as a text field (fractions get cut off in the slider's small box). */
 	private static void followNumber(OptionBuilder b, String key, String name, String description,
 		java.util.function.DoubleSupplier getter, java.util.function.DoubleConsumer setter, double min, double max) {
 		b.text(key, name, description, () -> trim(getter.getAsDouble()), v -> {
@@ -676,6 +638,17 @@ public final class WigGui {
 				config.killLeftClick = v;
 				WigState.saveConfig();
 			});
+		b.section("movement", "Movement");
+		followNumber(b, "sprint", "Sprint distance", "You sprint while the target is at least this far away, and walk when nearer.", () -> config.followSprintDistance, v -> config.followSprintDistance = v, 0, 60);
+		followNumber(b, "look", "Look radius", "Blocks around the target that you look within: a new random spot every second or two, so the view isn't fixed on one point. 0 looks right at it.",
+			() -> config.followLookRadius, v -> config.followLookRadius = v, 0, 3);
+		followNumber(b, "jumpcost", "Jump cost (blocks)", "How much a step up that needs a jump counts against a path, in blocks of walking. The higher it is, the further the path goes round to avoid jumping, so it only jumps when there is no walk of about that many extra blocks that avoids it.",
+			() -> config.pathJumpCost, v -> config.pathJumpCost = v, 0, 50);
+		b.toggle("nojump", "Never jump", "Never jump while hunting (or killing a Jerry).", () -> config.followNeverJump, v -> {
+			config.followNeverJump = v;
+			WigState.saveConfig();
+		});
+		b.endSection();
 		b.info("how", "How it works", "Type /wig kill. You walk up to the nearest mob with the name below (special ones first), look at it and right click once it is in reach. The mob is then treated as dead for a few seconds and you move on to the next. /wig stop ends it.");
 		b.slider("turnspeed", "Turn speed", "The fastest the view turns while hunting, in degrees per tick. This is separate from the default turn speed that routes and following use (10).",
 			1, 60, 1, () -> config.killTurnSpeed, v -> {
@@ -726,7 +699,7 @@ public final class WigGui {
 				config.killShowHitboxes = v;
 				WigState.saveConfig();
 			});
-		followNumber(b, "smooth", "Turn smoothing", "About how many ticks the view takes to settle a turn while hunting, the same as the setting on the Follow tab but just for hunting. The turning eases in and out instead of snapping. Lower is quicker to lock on, 0 turns at full speed with no easing.",
+		followNumber(b, "smooth", "Turn smoothing", "About how many ticks the view takes to settle a turn while hunting. The turning eases in and out instead of snapping. Lower is quicker to lock on, 0 turns at full speed with no easing.",
 			() -> config.killTurnSmoothing, v -> config.killTurnSmoothing = v, 0, 20);
 		b.toggle("precise", "Aim straight at close targets", "While sidestepping with A or D with the target close to your crosshair, aim straight at it with next to no turn smoothing, so the view doesn't lag behind a moving target and keep pointing a block or two ahead of it.",
 			() -> config.killPreciseAim, v -> {
@@ -840,7 +813,7 @@ public final class WigGui {
 				config.killPathPitch = v;
 				WigState.saveZealots();
 			});
-		zealotNumber(b, "smooth", "Turn smoothing", "About how many ticks the view takes to settle a turn while hunting, the same as the setting on the Follow tab but just for hunting. The turning eases in and out instead of snapping. Lower is quicker to lock on, 0 turns at full speed with no easing.",
+		zealotNumber(b, "smooth", "Turn smoothing", "About how many ticks the view takes to settle a turn while hunting. The turning eases in and out instead of snapping. Lower is quicker to lock on, 0 turns at full speed with no easing.",
 			() -> config.killTurnSmoothing, v -> config.killTurnSmoothing = v, 0, 20);
 		b.toggle("precise", "Aim straight at close targets", "While sidestepping with A or D with the target close to your crosshair, aim straight at it with next to no turn smoothing, so the view doesn't lag behind a moving target and keep pointing a block or two ahead of it.",
 			() -> config.killPreciseAim, v -> {
