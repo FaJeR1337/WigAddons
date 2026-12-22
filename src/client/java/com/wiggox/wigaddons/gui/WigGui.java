@@ -156,8 +156,7 @@ public final class WigGui {
 	private static void fillAbout(Page category) {
 		reset(category);
 		PageBuilder b = new PageBuilder(category);
-		b.info("about", "WigAddons", "A Hypixel Skyblock QOL mod for all your needs! Made by Wiggox. Type /wig to open this screen, or /wig stop to stop anything that is running.");
-		b.info("tips", "Tips", "Rest the mouse on a setting to see what it does. The search box at the top looks through every tab. The tabs under Misc Scripts open and close.");
+		b.info("about", "WigAddons", "Basic QOL mod for Hypixel Skyblock.");
 	}
 
 	// ---- Routes (to run) ----
