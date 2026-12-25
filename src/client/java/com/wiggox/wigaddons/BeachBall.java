@@ -42,6 +42,8 @@ public final class BeachBall {
 	private static int fwd;
 	private static int left;
 	private static boolean sneaking;
+	private static int lastFwd;
+	private static int lastLeft;
 	private static double awayX;
 	private static double awayZ;
 	private static final double RELEASE_DISTANCE = 3.5;
@@ -160,6 +162,8 @@ public final class BeachBall {
 			mc.options.keyUse.setDown(false);
 			clickDown = false;
 		}
+		lastFwd = fwd;
+		lastLeft = left;
 		fwd = 0;
 		left = 0;
 		if (state != State.BOUNCE && state != State.HOME && state != State.RETURN) {
@@ -308,23 +312,38 @@ public final class BeachBall {
 
 	/** Presses the keys that move the player toward x,z (relative to where the player looks: the view is never turned). Returns false once there. */
 	private static boolean walkTo(LocalPlayer player, double x, double z, double deadZone) {
-		double dx = x - player.getX();
-		double dz = z - player.getZ();
-		double distance = Math.hypot(dx, dz);
-		// creep (sneak) for the last bit, for precise steps that do not overshoot; walk normally when further away
-		if (sneaking && distance > 1.2) {
+		double distance = Math.hypot(x - player.getX(), z - player.getZ());
+		// creep (sneak) when the target is near, for slow precise steps; walk normally when further away
+		if (sneaking && distance > 2.2) {
 			sneaking = false;
-		} else if (!sneaking && distance < 0.8) {
+		} else if (!sneaking && distance < 1.5) {
 			sneaking = true;
 		}
 		if (distance <= deadZone) {
 			return false;
 		}
+		// aim for where the player will have slid to, not where it is: this stops the back and forth around the target
+		net.minecraft.world.phys.Vec3 speed = player.getDeltaMovement();
+		double dx = x - (player.getX() + speed.x * 4);
+		double dz = z - (player.getZ() + speed.z * 4);
 		double yaw = Math.toRadians(player.getYRot());
 		double ahead = dx * -Math.sin(yaw) + dz * Math.cos(yaw);
 		double aside = dx * Math.cos(yaw) + dz * Math.sin(yaw);
-		fwd = ahead > deadZone / 2 ? 1 : ahead < -deadZone / 2 ? -1 : 0;
-		left = aside > deadZone / 2 ? 1 : aside < -deadZone / 2 ? -1 : 0;
+		fwd = decide(ahead, lastFwd);
+		left = decide(aside, lastLeft);
 		return true;
+	}
+
+	/** 1, -1 or 0 for an error along one axis: a key pressed last tick is only let go closer to the target than it was pressed (no twitching). */
+	private static int decide(double error, int pressed) {
+		double start = 0.12;
+		double keep = 0.04;
+		if (pressed > 0) {
+			return error > keep ? 1 : error < -start ? -1 : 0;
+		}
+		if (pressed < 0) {
+			return error < -keep ? -1 : error > start ? 1 : 0;
+		}
+		return error > start ? 1 : error < -start ? -1 : 0;
 	}
 }
