@@ -44,13 +44,17 @@ public final class BeachBall {
 	private static boolean sneaking;
 	private static double lastBallY = Double.NaN;
 	private static boolean falling;
+	/** The bounces counted from the ball's own movement (a rise after a fall), in case the action bar stops saying. */
+	private static int ownBounces;
+	private static long lastBarAt;
+	private static boolean sprintAway;
 	/** How far off the ball has to be before the precise mode steps; a little different for every ball so it is not exact. */
 	private static double stepAt = 0.25;
 	private static int lastFwd;
 	private static int lastLeft;
 	private static double awayX;
 	private static double awayZ;
-	private static final double RELEASE_DISTANCE = 3.5;
+	private static final double RELEASE_DISTANCE = 5.0;
 
 	private BeachBall() {
 	}
@@ -69,6 +73,7 @@ public final class BeachBall {
 				Matcher m = BOUNCES.matcher(text);
 				if (m.find()) {
 					bounces = Integer.parseInt(m.group(1));
+					lastBarAt = System.currentTimeMillis();
 				}
 				return;
 			}
@@ -124,6 +129,7 @@ public final class BeachBall {
 		fwd = 0;
 		left = 0;
 		sneaking = false;
+		sprintAway = false;
 		Chat.info("Beach ball stopped: " + reason + " (" + runs + " runs).");
 	}
 
@@ -143,6 +149,10 @@ public final class BeachBall {
 	}
 
 	/** Whether sneak is held: close to where it is going it creeps, so it does not overshoot. */
+	public static boolean sprint() {
+		return sprintAway && state == State.HOME;
+	}
+
 	public static boolean sneak() {
 		return sneaking && state != State.OFF;
 	}
@@ -198,6 +208,8 @@ public final class BeachBall {
 				}
 				player.getInventory().setSelectedSlot(slot);
 				bounces = 0;
+				ownBounces = 0;
+				lastBarAt = 0;
 				ballId = -1;
 				KeyMapping use = mc.options.keyUse;
 				use.setDown(true);
@@ -232,7 +244,23 @@ public final class BeachBall {
 					timer = 0;
 					return;
 				}
-				if (bounces >= WigState.config.ballBounces) {
+				// the ball's own movement: a rise after a fall is a bounce, and tells whether to stand still or move
+				double y = ball.getY();
+				if (!Double.isNaN(lastBallY)) {
+					if (y < lastBallY - 0.01) {
+						falling = true;
+					} else if (y > lastBallY + 0.01) {
+						if (falling) {
+							ownBounces++;
+						}
+						falling = false;
+					}
+				}
+				lastBallY = y;
+				// the action bar's count, unless it has gone quiet: then the ball's own
+				int count = System.currentTimeMillis() - lastBarAt < 3000 ? bounces : Math.max(bounces, ownBounces);
+				if (count >= WigState.config.ballBounces) {
+					Chat.info("Limit reached: the action bar says " + bounces + ", counted " + ownBounces + ". Walking away.");
 					// let it go: walk out from under it, away from where the ball is (straight away from the start if the player is on it)
 					double fromX = player.getX() - ball.getX();
 					double fromZ = player.getZ() - ball.getZ();
@@ -250,6 +278,7 @@ public final class BeachBall {
 					awayX = ball.getX() + fromX / len * RELEASE_DISTANCE;
 					awayZ = ball.getZ() + fromZ / len * RELEASE_DISTANCE;
 					state = State.HOME;
+					sprintAway = true;
 					return;
 				}
 				// stand under the ball, but off-centre on the side away from the start: the ball is bounced off the head toward the start
@@ -264,16 +293,6 @@ public final class BeachBall {
 					tx += awayX / away * lean;
 					tz += awayZ / away * lean;
 				}
-				// while the ball rises, stand still: only once it has started to fall is it known where it comes down
-				double y = ball.getY();
-				if (!Double.isNaN(lastBallY)) {
-					if (y < lastBallY - 0.01) {
-						falling = true;
-					} else if (y > lastBallY + 0.01) {
-						falling = false;
-					}
-				}
-				lastBallY = y;
 				if (!falling) {
 					// rising: only head roughly toward the ball, at a normal pace; a wide margin so there is nothing to over-correct
 					walkTo(player, ball.getX(), ball.getZ(), 0.8, false);
@@ -298,6 +317,7 @@ public final class BeachBall {
 				}
 			}
 			case WAIT_END -> {
+				sprintAway = false;
 				if (++timer > 20 * 60) {
 					stop("the end message never came");
 				}
