@@ -46,6 +46,7 @@ public final class BeachBall {
 	private static boolean falling;
 	/** The bounces counted from the ball's own movement (a rise after a fall), in case the action bar stops saying. */
 	private static int ownBounces;
+	private static double lowest = Double.MAX_VALUE;
 	private static long lastBarAt;
 	private static boolean sprintAway;
 	/** How far off the ball has to be before the precise mode steps; a little different for every ball so it is not exact. */
@@ -225,6 +226,7 @@ public final class BeachBall {
 					ballId = ball.getId();
 					lastBallY = Double.NaN;
 					falling = false;
+					lowest = Double.MAX_VALUE;
 					stepAt = 0.2 + Math.random() * 0.15;
 					state = State.BOUNCE;
 					timer = 0;
@@ -250,16 +252,22 @@ public final class BeachBall {
 				if (!Double.isNaN(lastBallY)) {
 					if (y < lastBallY - 0.01) {
 						falling = true;
-					} else if (y > lastBallY + 0.01) {
-						if (falling) {
+						lowest = Math.min(lowest, y);
+					} else if (y > lastBallY + 0.01 && falling) {
+						// only a real launch counts as a bounce: well above the lowest point of the fall, not a wobble of the position
+						if (y > lowest + 0.6) {
 							ownBounces++;
+							falling = false;
+							lowest = Double.MAX_VALUE;
 						}
-						falling = false;
+					}
+					if (!falling) {
+						lowest = Double.MAX_VALUE;
 					}
 				}
 				lastBallY = y;
 				// the action bar's count, unless it has gone quiet: then the ball's own
-				int count = System.currentTimeMillis() - lastBarAt < 3000 ? bounces : Math.max(bounces, ownBounces);
+				int count = System.currentTimeMillis() - lastBarAt < 6000 ? bounces : Math.max(bounces, ownBounces);
 				if (count >= WigState.config.ballBounces) {
 					// let it go: walk out from under it, away from where the ball is (straight away from the start if the player is on it)
 					double fromX = player.getX() - ball.getX();
@@ -332,7 +340,7 @@ public final class BeachBall {
 		}
 	}
 
-	/** The unnamed armor stand with a player head that was not there before the ball was used, close by. */
+	/** The unnamed armor stand with a player head and a slime beside it that were not there before the ball was used, close by. */
 	private static Entity findNewBall(Minecraft mc, LocalPlayer player) {
 		Entity best = null;
 		double bestDist = Double.MAX_VALUE;
@@ -341,6 +349,18 @@ public final class BeachBall {
 				continue;
 			}
 			if (!stand.getItemBySlot(EquipmentSlot.HEAD).is(Items.PLAYER_HEAD)) {
+				continue;
+			}
+			// the ball has a slime (its hitbox) right next to it, a pet does not
+			boolean hasSlime = false;
+			for (Entity other : mc.level.getEntities((Entity) null, e.getBoundingBox().inflate(0.8, 3.5, 0.8))) {
+				if (other.getType().builtInRegistryHolder().key().identifier().getPath().equals("slime") && !before.contains(other.getId())
+					&& Math.hypot(other.getX() - e.getX(), other.getZ() - e.getZ()) < 0.8) {
+					hasSlime = true;
+					break;
+				}
+			}
+			if (!hasSlime) {
 				continue;
 			}
 			double d = Math.hypot(e.getX() - player.getX(), e.getZ() - player.getZ());
