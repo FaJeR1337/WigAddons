@@ -125,6 +125,7 @@ public final class WigGui {
 			new Page("jerry", "Jerry", "Jerries.").inGroup("Misc Scripts"),
 			new Page("experimentation", "Exp. Table", "The Experimentation table.").inGroup("Misc Scripts"),
 			new Page("ritual", "Ritual Altar", "Buying dragon fragments, crafting boots and sacrificing them.").inGroup("Misc Scripts"),
+			new Page("ball", "Beach Ball", "Bounces Bouncy Beach Balls on your head, then lets them fall and uses the next one.").inGroup("Misc Scripts"),
 			new Page("tiny", "Tiny Dancer", "The Mirrorverse rhythm minigame: does the jumps, sneaks and punches for you.").inGroup("Misc Scripts"),
 			new Page("hud", "HUD", "Shows info and uptime about current script"),
 			new Page("safety", "Safety", "Macro checks."));
@@ -148,6 +149,7 @@ public final class WigGui {
 				case "safari" -> fillSafari(category);
 				case "highlight" -> fillHighlight(category);
 				case "tiny" -> fillTiny(category);
+				case "ball" -> fillBall(category);
 				case "hud" -> fillHud(category);
 				case "safety" -> fillSafety(category);
 				default -> {
@@ -317,6 +319,18 @@ public final class WigGui {
 		}
 	}
 
+
+	private static void fillBall(Page category) {
+		reset(category);
+		PageBuilder b = new PageBuilder(category);
+		WigConfig config = WigState.config;
+		b.button("start", "Beach ball", "Hold or keep Bouncy Beach Balls in the hotbar and stand where you want to come back to, then press Start (or type /wig ball). It uses a ball and walks so it keeps landing on your head, and after the bounces below it walks back here and lets it drop. When the game says the run is over it uses the next ball. /wig stop, a movement key or any screen ends it.", "Start", () -> {
+			com.wiggox.wigaddons.Compat.setScreen(Minecraft.getInstance(), null);
+			com.wiggox.wigaddons.BeachBall.toggle();
+		});
+		followNumber(b, "bounces", "Bounces", "How many bounces before the ball is let go (the game gives the most Fishy Treats at 40).",
+			() -> config.ballBounces, v -> config.ballBounces = (int) Math.round(v), 1, 100);
+	}
 
 	private static void fillTiny(Page category) {
 		reset(category);

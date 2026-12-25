@@ -36,4 +36,21 @@ public abstract class KeyboardInputMixin extends ClientInput {
 			this.keyPresses = new Input(old.forward(), old.backward(), old.left(), old.right(), jump != null ? jump : old.jump(), sneak != null ? sneak : old.shift(), old.sprint());
 		}
 	}
+
+	/** Beach ball: the keys are taken over to walk under the ball; a real movement key ends it. */
+	@Inject(method = "tick", at = @At("TAIL"))
+	private void wigaddons$beachBall(CallbackInfo ci) {
+		if (Runner.wantsInput() || !com.wiggox.wigaddons.BeachBall.wantsInput()) {
+			return;
+		}
+		Input real = this.keyPresses;
+		if (real.forward() || real.backward() || real.left() || real.right()) {
+			com.wiggox.wigaddons.BeachBall.userMoved();
+			return;
+		}
+		int forward = com.wiggox.wigaddons.BeachBall.forward();
+		int left = com.wiggox.wigaddons.BeachBall.strafeLeft();
+		this.keyPresses = new Input(forward > 0, forward < 0, left > 0, left < 0, real.jump(), real.shift(), false);
+		this.moveVector = left == 0 && forward == 0 ? Vec2.ZERO : new Vec2(left, forward).normalized();
+	}
 }

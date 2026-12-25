@@ -1,0 +1,276 @@
+package com.wiggox.wigaddons;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import java.util.HashSet;
+import java.util.Locale;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+
+/**
+ * Bouncy Beach Ball (Year of the Seal fishing item): uses a ball, walks so it keeps landing on your head until it has bounced the
+ * chosen number of times, then walks back to where you started and lets it drop. When the game says the run is over it uses the next ball.
+ * The ball is an unnamed armor stand with a player head that appears right after the ball is used; the bounces are read from the action bar.
+ */
+public final class BeachBall {
+	private static final Pattern BOUNCES = Pattern.compile("Bounces:\\s*(\\d+)");
+	private static final double DEAD_ZONE = 0.12;
+	private static final double HOME_RADIUS = 0.5;
+
+	private enum State { OFF, USE, WAIT_BALL, BOUNCE, HOME, WAIT_END, DELAY }
+
+	private static State state = State.OFF;
+	private static double homeX;
+	private static double homeZ;
+	private static int bounces;
+	private static int ballId = -1;
+	private static int timer;
+	private static int tries;
+	private static int runs;
+	private static Set<Integer> before = new HashSet<>();
+	private static boolean clickDown;
+	private static int fwd;
+	private static int left;
+
+	private BeachBall() {
+	}
+
+	public static void register() {
+		ClientTickEvents.END_CLIENT_TICK.register(BeachBall::tick);
+		ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+			if (state == State.OFF) {
+				return;
+			}
+			String text = message.getString();
+			if (text.startsWith("[WigAddons]")) {
+				return;
+			}
+			if (overlay) {
+				Matcher m = BOUNCES.matcher(text);
+				if (m.find()) {
+					bounces = Integer.parseInt(m.group(1));
+				}
+				return;
+			}
+			if (text.contains("You can't use this here")) {
+				stop("the ball can't be used here");
+			} else if (text.contains("You kept the Bouncy Beach Ball in the air") || text.contains("Your Bouncy Beach Ball hit the")) {
+				runs++;
+				if (state == State.BOUNCE || state == State.HOME || state == State.WAIT_END) {
+					Chat.info("Run over: " + text.replaceAll("§.", "").trim());
+					state = State.DELAY;
+					timer = 20 + (int) (Math.random() * 15);
+					ballId = -1;
+				}
+			}
+		});
+	}
+
+	public static boolean isActive() {
+		return state != State.OFF;
+	}
+
+	public static int toggle() {
+		if (state != State.OFF) {
+			stop("you used /wig ball");
+			return 1;
+		}
+		return start();
+	}
+
+	public static int start() {
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.player == null) {
+			return 0;
+		}
+		if (slotOfBall(mc.player) < 0) {
+			Chat.error("No Bouncy Beach Ball in your hotbar.");
+			return 0;
+		}
+		homeX = mc.player.getX();
+		homeZ = mc.player.getZ();
+		runs = 0;
+		tries = 0;
+		state = State.USE;
+		Chat.info("Beach ball started. You will go back to this spot after " + WigState.config.ballBounces + " bounces. /wig stop ends it.");
+		return 1;
+	}
+
+	public static void stop(String reason) {
+		if (state == State.OFF) {
+			return;
+		}
+		state = State.OFF;
+		fwd = 0;
+		left = 0;
+		Chat.info("Beach ball stopped: " + reason + " (" + runs + " runs).");
+	}
+
+	/** The player pressed a movement key of their own. */
+	public static void userMoved() {
+		if (state != State.OFF) {
+			stop("you pressed a movement key");
+		}
+	}
+
+	public static boolean wantsInput() {
+		return state != State.OFF;
+	}
+
+	public static int forward() {
+		return fwd;
+	}
+
+	public static int strafeLeft() {
+		return left;
+	}
+
+	private static int slotOfBall(LocalPlayer player) {
+		for (int i = 0; i < 9; i++) {
+			ItemStack stack = player.getInventory().getItem(i);
+			if (!stack.isEmpty() && stack.getHoverName().getString().toLowerCase(Locale.ROOT).contains("bouncy beach ball")) {
+				return i;
+			}
+		}
+		return -1;
+	}
+
+	private static void tick(Minecraft mc) {
+		if (clickDown) {
+			mc.options.keyUse.setDown(false);
+			clickDown = false;
+		}
+		fwd = 0;
+		left = 0;
+		if (state == State.OFF) {
+			return;
+		}
+		LocalPlayer player = mc.player;
+		if (player == null || mc.level == null) {
+			stop("left the world");
+			return;
+		}
+		if (Compat.screen(mc) != null) {
+			stop("a screen was opened");
+			return;
+		}
+		switch (state) {
+			case USE -> {
+				int slot = slotOfBall(player);
+				if (slot < 0) {
+					stop("out of balls");
+					return;
+				}
+				before.clear();
+				for (Entity e : mc.level.getEntities((Entity) null, player.getBoundingBox().inflate(16))) {
+					before.add(e.getId());
+				}
+				player.getInventory().setSelectedSlot(slot);
+				bounces = 0;
+				ballId = -1;
+				KeyMapping use = mc.options.keyUse;
+				use.setDown(true);
+				KeyMapping.click(InputConstants.getKey(use.saveString()));
+				clickDown = true;
+				state = State.WAIT_BALL;
+				timer = 0;
+			}
+			case WAIT_BALL -> {
+				Entity ball = findNewBall(mc, player);
+				if (ball != null) {
+					ballId = ball.getId();
+					state = State.BOUNCE;
+					timer = 0;
+				} else if (++timer > 40) {
+					if (++tries >= 3) {
+						stop("the ball did not appear after using it");
+					} else {
+						state = State.USE;
+					}
+				}
+			}
+			case BOUNCE -> {
+				tries = 0;
+				Entity ball = mc.level.getEntity(ballId);
+				if (ball == null || !ball.isAlive()) {
+					// the ball is gone: the game's end message follows
+					state = State.WAIT_END;
+					timer = 0;
+					return;
+				}
+				if (bounces >= WigState.config.ballBounces) {
+					state = State.HOME;
+					return;
+				}
+				walkTo(player, ball.getX(), ball.getZ(), DEAD_ZONE);
+			}
+			case HOME -> {
+				if (!walkTo(player, homeX, homeZ, HOME_RADIUS)) {
+					state = State.WAIT_END;
+					timer = 0;
+				}
+			}
+			case WAIT_END -> {
+				if (++timer > 20 * 60) {
+					stop("the end message never came");
+				}
+			}
+			case DELAY -> {
+				if (--timer <= 0) {
+					if (slotOfBall(player) < 0) {
+						stop("out of balls");
+					} else {
+						state = State.USE;
+					}
+				}
+			}
+			default -> {
+			}
+		}
+	}
+
+	/** The unnamed armor stand with a player head that was not there before the ball was used, close by. */
+	private static Entity findNewBall(Minecraft mc, LocalPlayer player) {
+		Entity best = null;
+		double bestDist = Double.MAX_VALUE;
+		for (Entity e : mc.level.getEntities((Entity) null, player.getBoundingBox().inflate(10))) {
+			if (before.contains(e.getId()) || !(e instanceof ArmorStand stand) || stand.hasCustomName()) {
+				continue;
+			}
+			if (!stand.getItemBySlot(EquipmentSlot.HEAD).is(Items.PLAYER_HEAD)) {
+				continue;
+			}
+			double d = Math.hypot(e.getX() - player.getX(), e.getZ() - player.getZ());
+			if (d < bestDist) {
+				bestDist = d;
+				best = e;
+			}
+		}
+		return best;
+	}
+
+	/** Presses the keys that move the player toward x,z (relative to where the player looks: the view is never turned). Returns false once there. */
+	private static boolean walkTo(LocalPlayer player, double x, double z, double deadZone) {
+		double dx = x - player.getX();
+		double dz = z - player.getZ();
+		if (Math.hypot(dx, dz) <= deadZone) {
+			return false;
+		}
+		double yaw = Math.toRadians(player.getYRot());
+		double ahead = dx * -Math.sin(yaw) + dz * Math.cos(yaw);
+		double aside = dx * Math.cos(yaw) + dz * Math.sin(yaw);
+		fwd = ahead > deadZone / 2 ? 1 : ahead < -deadZone / 2 ? -1 : 0;
+		left = aside > deadZone / 2 ? 1 : aside < -deadZone / 2 ? -1 : 0;
+		return true;
+	}
+}

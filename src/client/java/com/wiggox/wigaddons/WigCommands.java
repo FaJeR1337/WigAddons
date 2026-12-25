@@ -131,7 +131,8 @@ public final class WigCommands {
 			.then(ClientCommands.literal("ritual").executes(c -> RitualReport.run())
 				.then(ClientCommands.literal("sack").executes(c -> RitualSack.print()))
 				.then(ClientCommands.literal("sacrifice").executes(c -> RitualSacrifice.toggle())))
-			.then(ClientCommands.literal("ball").then(ClientCommands.literal("debug").executes(c -> BallDebug.start())))
+			.then(ClientCommands.literal("ball").executes(c -> BeachBall.toggle())
+				.then(ClientCommands.literal("debug").executes(c -> BallDebug.start())))
 			.then(ClientCommands.literal("stop").executes(c -> stop()))
 			.then(ClientCommands.literal("waypoints").executes(c -> toggleWaypoints()))
 			.then(ClientCommands.literal("debug").executes(c -> toggleDebug())
@@ -376,6 +377,10 @@ public final class WigCommands {
 	private static int stop() {
 		if (RitualSacrifice.isActive()) {
 			RitualSacrifice.stop("you used /wig stop");
+			return 1;
+		}
+		if (BeachBall.isActive()) {
+			BeachBall.stop("you used /wig stop");
 			return 1;
 		}
 		if (!Runner.isRunning()) {
