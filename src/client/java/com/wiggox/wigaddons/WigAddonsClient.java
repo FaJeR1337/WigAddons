@@ -24,6 +24,7 @@ public class WigAddonsClient implements ClientModInitializer {
 		RitualSacrifice.register();
 		RitualClaim.register();
 		TinyDancer.register();
+		BallDebug.register();
 		MobHighlight.register();
 		com.wiggox.wigaddons.safari.SparklingSafariClient.init();
 
