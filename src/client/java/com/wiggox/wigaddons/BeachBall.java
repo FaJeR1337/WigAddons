@@ -272,19 +272,21 @@ public final class BeachBall {
 				}
 				lastBallY = y;
 				if (!falling) {
+					// rising: only head roughly toward the ball, at a normal pace; a wide margin so there is nothing to over-correct
+					walkTo(player, ball.getX(), ball.getZ(), 0.8, false);
 					return;
 				}
-				walkTo(player, tx, tz, DEAD_ZONE);
+				walkTo(player, tx, tz, DEAD_ZONE, true);
 			}
 			case HOME -> {
-				if (!walkTo(player, awayX, awayZ, HOME_RADIUS)) {
+				if (!walkTo(player, awayX, awayZ, HOME_RADIUS, false)) {
 					state = State.WAIT_END;
 					timer = 0;
 				}
 			}
 			case RETURN -> {
 				// the run is over: back to the start spot before the next ball
-				if (!walkTo(player, homeX, homeZ, HOME_RADIUS)) {
+				if (!walkTo(player, homeX, homeZ, HOME_RADIUS, false)) {
 					if (slotOfBall(player) < 0) {
 						stop("out of balls");
 					} else {
@@ -328,10 +330,12 @@ public final class BeachBall {
 	}
 
 	/** Presses the keys that move the player toward x,z (relative to where the player looks: the view is never turned). Returns false once there. */
-	private static boolean walkTo(LocalPlayer player, double x, double z, double deadZone) {
+	private static boolean walkTo(LocalPlayer player, double x, double z, double deadZone, boolean precise) {
 		double distance = Math.hypot(x - player.getX(), z - player.getZ());
 		// creep (sneak) when the target is near, for slow precise steps; walk normally when further away
-		if (sneaking && distance > 2.2) {
+		if (!precise && deadZone > 0.6) {
+			sneaking = false;
+		} else if (sneaking && distance > 2.2) {
 			sneaking = false;
 		} else if (!sneaking && distance < 1.5) {
 			sneaking = true;
@@ -346,15 +350,16 @@ public final class BeachBall {
 		double yaw = Math.toRadians(player.getYRot());
 		double ahead = dx * -Math.sin(yaw) + dz * Math.cos(yaw);
 		double aside = dx * Math.cos(yaw) + dz * Math.sin(yaw);
-		fwd = decide(ahead, lastFwd);
-		left = decide(aside, lastLeft);
+		// the rough walk (the ball rising) only moves when well off, and stops well before it is there
+		double start = precise || deadZone <= 0.6 ? 0.12 : 0.6;
+		double keep = precise || deadZone <= 0.6 ? 0.04 : 0.25;
+		fwd = decide(ahead, lastFwd, start, keep);
+		left = decide(aside, lastLeft, start, keep);
 		return true;
 	}
 
 	/** 1, -1 or 0 for an error along one axis: a key pressed last tick is only let go closer to the target than it was pressed (no twitching). */
-	private static int decide(double error, int pressed) {
-		double start = 0.12;
-		double keep = 0.04;
+	private static int decide(double error, int pressed, double start, double keep) {
 		if (pressed > 0) {
 			return error > keep ? 1 : error < -start ? -1 : 0;
 		}
