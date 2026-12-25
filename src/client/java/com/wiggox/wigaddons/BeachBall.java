@@ -42,6 +42,8 @@ public final class BeachBall {
 	private static int fwd;
 	private static int left;
 	private static boolean sneaking;
+	private static double lastBallY = Double.NaN;
+	private static boolean falling;
 	private static int lastFwd;
 	private static int lastLeft;
 	private static double awayX;
@@ -206,6 +208,8 @@ public final class BeachBall {
 				Entity ball = findNewBall(mc, player);
 				if (ball != null) {
 					ballId = ball.getId();
+					lastBallY = Double.NaN;
+					falling = false;
 					state = State.BOUNCE;
 					timer = 0;
 				} else if (++timer > 40) {
@@ -256,6 +260,19 @@ public final class BeachBall {
 					double lean = Math.min(WigState.config.ballSteer, away * 0.25);
 					tx += awayX / away * lean;
 					tz += awayZ / away * lean;
+				}
+				// while the ball rises, stand still: only once it has started to fall is it known where it comes down
+				double y = ball.getY();
+				if (!Double.isNaN(lastBallY)) {
+					if (y < lastBallY - 0.01) {
+						falling = true;
+					} else if (y > lastBallY + 0.01) {
+						falling = false;
+					}
+				}
+				lastBallY = y;
+				if (!falling) {
+					return;
 				}
 				walkTo(player, tx, tz, DEAD_ZONE);
 			}
