@@ -330,6 +330,10 @@ public final class WigGui {
 		});
 		followNumber(b, "bounces", "Bounces", "How many bounces before the ball is let go (the game gives the most Fishy Treats at 40).",
 			() -> config.ballBounces, v -> config.ballBounces = (int) Math.round(v), 1, 100);
+		followNumber(b, "radius", "Stay within (blocks)", "The most blocks it walks from where you started. If the ball gets further than that it is lost, so uneven ground around the spot is no problem.",
+			() -> config.ballRadius, v -> config.ballRadius = v, 1, 20);
+		followNumber(b, "steer", "Steering", "How far you stand off-centre, on the side away from the start, to push the ball back toward it. 0 is off; if the ball goes the wrong way, set it to 0.",
+			() -> config.ballSteer, v -> config.ballSteer = v, 0, 1);
 	}
 
 	private static void fillTiny(Page category) {
