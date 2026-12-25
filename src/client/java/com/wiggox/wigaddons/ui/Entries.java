@@ -294,12 +294,14 @@ final class Entries {
 	static final class Keybind extends Row {
 		private final IntSupplier getter;
 		private final IntConsumer setter;
+		private final boolean allowLeft;
 		private boolean listening;
 
-		Keybind(String key, String name, String description, IntSupplier getter, IntConsumer setter) {
+		Keybind(String key, String name, String description, IntSupplier getter, IntConsumer setter, boolean allowLeft) {
 			super(key, name, description);
 			this.getter = getter;
 			this.setter = setter;
+			this.allowLeft = allowLeft;
 		}
 
 		@Override
@@ -307,9 +309,15 @@ final class Entries {
 			return 84;
 		}
 
+		/** The code kept for the left mouse button: 0 is none, so the left button can't use it. */
+		static final int LEFT_MOUSE = -2;
+
 		static String label(int code) {
 			if (code == 0 || code == -1) {
 				return "None";
+			}
+			if (code == LEFT_MOUSE) {
+				return "Left Mouse";
 			}
 			if (code >= 1 && code <= 9) {
 				return switch (code) {
@@ -341,9 +349,14 @@ final class Entries {
 		@Override
 		boolean mouseClicked(Ctx c, MouseButtonEvent event) {
 			if (listening) {
-				// any mouse button but the left one is a key of its own; the left one is only for clicking the box
+				// any mouse button but the left one is a key of its own; the left one only where the picker allows it (a second click on the box)
 				if (event.button() != 0) {
 					setter.accept(event.button());
+					listening = false;
+					return true;
+				}
+				if (allowLeft) {
+					setter.accept(LEFT_MOUSE);
 					listening = false;
 					return true;
 				}

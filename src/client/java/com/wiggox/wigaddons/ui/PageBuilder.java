@@ -70,7 +70,12 @@ public final class PageBuilder {
 
 	/** A key picker: click it, then press the key. 0 is none; 1 to 9 are mouse buttons. */
 	public void keybind(String key, String name, String description, IntSupplier getter, IntConsumer setter) {
-		add(new Entries.Keybind(key, name, description, getter, setter));
+		add(new Entries.Keybind(key, name, description, getter, setter, false));
+	}
+
+	/** A key picker that also takes the left mouse button (click the box, then click again) as -2. */
+	public void keybindLeft(String key, String name, String description, IntSupplier getter, IntConsumer setter) {
+		add(new Entries.Keybind(key, name, description, getter, setter, true));
 	}
 
 	public void slider(String key, String name, String description, double min, double max, double step, DoubleSupplier getter, DoubleConsumer setter) {

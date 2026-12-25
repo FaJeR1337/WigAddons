@@ -511,15 +511,11 @@ public final class WigGui {
 			config.autoLeftCps = (int) Math.round(v);
 			WigState.saveConfig();
 		});
-		b.toggle("leftmouse", "Left mouse button", "Holding the left mouse button runs the left autoclicker too, besides the keybind below.", () -> config.autoLeftMouse, v -> {
-			config.autoLeftMouse = v;
-			WigState.saveConfig();
-		});
 		b.toggle("leftmining", "Ignore mining tools", "The left autoclicker does nothing while you hold an item with Mining Speed in its lore, or one whose rarity line ends in PICKAXE or DRILL (any rarity). Pickaxes and drills.", () -> config.autoLeftIgnoreMining, v -> {
 			config.autoLeftIgnoreMining = v;
 			WigState.saveConfig();
 		});
-		b.keybind("leftkey", "Keybind", "Holding this key turns the autoclicker on for the left button.", () -> config.autoLeftKey, v -> {
+		b.keybindLeft("leftkey", "Keybind", "Holding this key turns the autoclicker on for the left button. Click the box, then click the left mouse button to use that one.", () -> config.autoLeftKey, v -> {
 			if (com.wiggox.wigaddons.Autoclicker.isAttackOrUse(Minecraft.getInstance(), v)) {
 				Chat.info("That is your attack or use key, pick another.");
 				return;

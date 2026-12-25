@@ -43,8 +43,8 @@ public final class Autoclicker {
 			return;
 		}
 		long now = System.currentTimeMillis();
-		boolean mouseHeld = config.autoLeftMouse && attackHeld(mc);
-		boolean leftWanted = (mouseHeld || (held(mc, config.autoLeftKey) && !isAttackOrUse(mc, config.autoLeftKey)))
+		boolean mouseHeld = config.autoLeftKey == LEFT_MOUSE && leftButtonDown(mc);
+		boolean leftWanted = (held(mc, config.autoLeftKey) && !isAttackOrUse(mc, config.autoLeftKey))
 			&& config.autoLeftCps > 0 && !(config.autoLeftIgnoreMining && holdsMiningTool(mc));
 		if (leftWanted) {
 			if (nextLeft == 0 && mouseHeld) {
@@ -70,14 +70,12 @@ public final class Autoclicker {
 		}
 	}
 
-	/** Whether the key bound to attack (the left mouse button unless it was rebound) is physically down. */
-	private static boolean attackHeld(Minecraft mc) {
-		InputConstants.Key key = InputConstants.getKey(mc.options.keyAttack.saveString());
-		long window = mc.getWindow().handle();
-		if (key.getType() == InputConstants.Type.MOUSE) {
-			return org.lwjgl.glfw.GLFW.glfwGetMouseButton(window, key.getValue()) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
-		}
-		return InputConstants.isKeyDown(mc.getWindow(), key.getValue());
+	/** The code the picker keeps for the left mouse button. */
+	private static final int LEFT_MOUSE = -2;
+
+	/** Whether the left mouse button is physically down. */
+	private static boolean leftButtonDown(Minecraft mc) {
+		return org.lwjgl.glfw.GLFW.glfwGetMouseButton(mc.getWindow().handle(), org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
 	}
 
 	/** Whether the held item has a Mining Speed line in its lore, or a rarity line ending in PICKAXE or DRILL: pickaxes, drills and the like. */
@@ -141,6 +139,9 @@ public final class Autoclicker {
 	private static boolean held(Minecraft mc, int key) {
 		if (key == 0 || key == -1) {
 			return false;
+		}
+		if (key == LEFT_MOUSE) {
+			return leftButtonDown(mc);
 		}
 		if (testHeld) {
 			return true;
