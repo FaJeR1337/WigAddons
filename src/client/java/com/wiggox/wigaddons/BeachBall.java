@@ -212,24 +212,17 @@ public final class BeachBall {
 					state = State.HOME;
 					return;
 				}
-				// stand under the ball, but never further from the start than the chosen radius; leaning away from home steers it back
+				// stand under the ball, but off-centre on the side away from the start: the ball is bounced off the head toward the start
 				double tx = ball.getX();
 				double tz = ball.getZ();
 				double awayX = tx - homeX;
 				double awayZ = tz - homeZ;
 				double away = Math.hypot(awayX, awayZ);
-				WigConfig cfg = WigState.config;
 				if (away > 1.0E-3) {
-					double lean = cfg.ballSteer * Math.min(1.0, away / Math.max(1.0, cfg.ballRadius));
+					// the further the ball is from the start, the more off-centre (up to the steering setting)
+					double lean = Math.min(WigState.config.ballSteer, away * 0.25);
 					tx += awayX / away * lean;
 					tz += awayZ / away * lean;
-					double dx = tx - homeX;
-					double dz = tz - homeZ;
-					double dist = Math.hypot(dx, dz);
-					if (dist > cfg.ballRadius) {
-						tx = homeX + dx / dist * cfg.ballRadius;
-						tz = homeZ + dz / dist * cfg.ballRadius;
-					}
 				}
 				walkTo(player, tx, tz, DEAD_ZONE);
 			}
