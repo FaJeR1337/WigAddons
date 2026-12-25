@@ -260,7 +260,6 @@ public final class BeachBall {
 				// the action bar's count, unless it has gone quiet: then the ball's own
 				int count = System.currentTimeMillis() - lastBarAt < 3000 ? bounces : Math.max(bounces, ownBounces);
 				if (count >= WigState.config.ballBounces) {
-					Chat.info("Limit reached: the action bar says " + bounces + ", counted " + ownBounces + ". Walking away.");
 					// let it go: walk out from under it, away from where the ball is (straight away from the start if the player is on it)
 					double fromX = player.getX() - ball.getX();
 					double fromZ = player.getZ() - ball.getZ();
