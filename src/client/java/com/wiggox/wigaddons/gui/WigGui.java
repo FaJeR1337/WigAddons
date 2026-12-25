@@ -515,7 +515,7 @@ public final class WigGui {
 			config.autoLeftMouse = v;
 			WigState.saveConfig();
 		});
-		b.toggle("leftmining", "Ignore mining tools", "The left autoclicker does nothing while you hold an item with Mining Speed in its lore, like pickaxes and drills.", () -> config.autoLeftIgnoreMining, v -> {
+		b.toggle("leftmining", "Ignore mining tools", "The left autoclicker does nothing while you hold an item with Mining Speed in its lore, or one whose rarity line ends in PICKAXE or DRILL (any rarity). Pickaxes and drills.", () -> config.autoLeftIgnoreMining, v -> {
 			config.autoLeftIgnoreMining = v;
 			WigState.saveConfig();
 		});

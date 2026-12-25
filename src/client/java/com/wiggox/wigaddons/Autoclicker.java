@@ -80,7 +80,7 @@ public final class Autoclicker {
 		return InputConstants.isKeyDown(mc.getWindow(), key.getValue());
 	}
 
-	/** Whether the held item has a Mining Speed line in its lore: pickaxes, drills and the like. */
+	/** Whether the held item has a Mining Speed line in its lore, or a rarity line ending in PICKAXE or DRILL: pickaxes, drills and the like. */
 	static boolean holdsMiningTool(Minecraft mc) {
 		if (mc.player == null) {
 			return false;
@@ -90,11 +90,29 @@ public final class Autoclicker {
 			return false;
 		}
 		for (net.minecraft.network.chat.Component line : lore.lines()) {
-			if (line.getString().contains("Mining Speed:")) {
+			String text = line.getString();
+			if (text.contains("Mining Speed:") || isToolTypeLine(text)) {
 				return true;
 			}
 		}
 		return false;
+	}
+
+	/** The rarity line at the bottom of an item, like "LEGENDARY PICKAXE", "MYTHIC DRILL" or "SPECIAL DUNGEON PICKAXE": capitals only, ending in PICKAXE or DRILL. */
+	static boolean isToolTypeLine(String text) {
+		String[] words = text.strip().split("\\s+");
+		int count = words.length;
+		// a recombobulated item ends its line with one hidden letter ("a")
+		if (count > 1 && words[count - 1].length() == 1) {
+			count--;
+		}
+		for (int i = 0; i < count; i++) {
+			if (!words[i].equals(words[i].toUpperCase(java.util.Locale.ROOT))) {
+				return false;
+			}
+		}
+		String last = count > 0 ? words[count - 1] : "";
+		return last.equals("PICKAXE") || last.equals("DRILL");
 	}
 
 	/** Milliseconds to the next click: the clicks per second, one more or less, as the humanizer. */
