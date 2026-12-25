@@ -154,7 +154,8 @@ public final class BeachBall {
 	}
 
 	public static boolean sneak() {
-		return sneaking && state != State.OFF;
+		// held for the whole time the ball is being bounced, so it is the same every step; let go to walk away, walk back and use the next ball
+		return state == State.BOUNCE;
 	}
 
 	public static int strafeLeft() {
