@@ -24,7 +24,7 @@ import net.minecraft.world.item.Items;
  */
 public final class BeachBall {
 	private static final Pattern BOUNCES = Pattern.compile("Bounces:\\s*(\\d+)");
-	private static final double DEAD_ZONE = 0.12;
+	private static final double DEAD_ZONE = 0.3;
 	private static final double HOME_RADIUS = 0.5;
 
 	private enum State { OFF, USE, WAIT_BALL, BOUNCE, HOME, WAIT_END, DELAY, RETURN }
@@ -44,6 +44,8 @@ public final class BeachBall {
 	private static boolean sneaking;
 	private static double lastBallY = Double.NaN;
 	private static boolean falling;
+	/** How far off the ball has to be before the precise mode steps; a little different for every ball so it is not exact. */
+	private static double stepAt = 0.25;
 	private static int lastFwd;
 	private static int lastLeft;
 	private static double awayX;
@@ -210,6 +212,7 @@ public final class BeachBall {
 					ballId = ball.getId();
 					lastBallY = Double.NaN;
 					falling = false;
+					stepAt = 0.2 + Math.random() * 0.15;
 					state = State.BOUNCE;
 					timer = 0;
 				} else if (++timer > 40) {
@@ -332,29 +335,25 @@ public final class BeachBall {
 	/** Presses the keys that move the player toward x,z (relative to where the player looks: the view is never turned). Returns false once there. */
 	private static boolean walkTo(LocalPlayer player, double x, double z, double deadZone, boolean precise) {
 		double distance = Math.hypot(x - player.getX(), z - player.getZ());
-		// creep (sneak) when the target is near, for slow precise steps; walk normally when further away
-		if (!precise && deadZone > 0.6) {
-			sneaking = false;
-		} else if (sneaking && distance > 2.2) {
-			sneaking = false;
-		} else if (!sneaking && distance < 1.5) {
-			sneaking = true;
-		}
 		if (distance <= deadZone) {
+			sneaking = false;
 			return false;
 		}
-		// aim for where the player will have slid to, not where it is: this stops the back and forth around the target
+		boolean rough = !precise && deadZone > 0.6;
+		// a gentle look-ahead (a little braking), not an aim for the exact spot
 		net.minecraft.world.phys.Vec3 speed = player.getDeltaMovement();
-		double dx = x - (player.getX() + speed.x * 4);
-		double dz = z - (player.getZ() + speed.z * 4);
+		double dx = x - (player.getX() + speed.x * 2);
+		double dz = z - (player.getZ() + speed.z * 2);
 		double yaw = Math.toRadians(player.getYRot());
 		double ahead = dx * -Math.sin(yaw) + dz * Math.cos(yaw);
 		double aside = dx * Math.cos(yaw) + dz * Math.sin(yaw);
-		// the rough walk (the ball rising) only moves when well off, and stops well before it is there
-		double start = precise || deadZone <= 0.6 ? 0.12 : 0.6;
-		double keep = precise || deadZone <= 0.6 ? 0.04 : 0.25;
+		// the rough walk only moves when well off; the precise one when about a quarter of a block off
+		double start = rough ? 0.6 : precise ? stepAt : 0.3;
+		double keep = rough ? 0.25 : start * 0.5;
 		fwd = decide(ahead, lastFwd, start, keep);
 		left = decide(aside, lastLeft, start, keep);
+		// sneak only while a small step is being taken, not all the time
+		sneaking = !rough && (fwd != 0 || left != 0) && distance < 1.5;
 		return true;
 	}
 
