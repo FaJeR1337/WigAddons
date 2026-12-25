@@ -27,7 +27,7 @@ public final class BeachBall {
 	private static final double DEAD_ZONE = 0.12;
 	private static final double HOME_RADIUS = 0.5;
 
-	private enum State { OFF, USE, WAIT_BALL, BOUNCE, HOME, WAIT_END, DELAY }
+	private enum State { OFF, USE, WAIT_BALL, BOUNCE, HOME, WAIT_END, DELAY, RETURN }
 
 	private static State state = State.OFF;
 	private static double homeX;
@@ -42,6 +42,9 @@ public final class BeachBall {
 	private static int fwd;
 	private static int left;
 	private static boolean sneaking;
+	private static double awayX;
+	private static double awayZ;
+	private static final double RELEASE_DISTANCE = 3.5;
 
 	private BeachBall() {
 	}
@@ -159,7 +162,7 @@ public final class BeachBall {
 		}
 		fwd = 0;
 		left = 0;
-		if (state != State.BOUNCE && state != State.HOME) {
+		if (state != State.BOUNCE && state != State.HOME && state != State.RETURN) {
 			sneaking = false;
 		}
 		if (state == State.OFF) {
@@ -219,6 +222,22 @@ public final class BeachBall {
 					return;
 				}
 				if (bounces >= WigState.config.ballBounces) {
+					// let it go: walk out from under it, away from where the ball is (straight away from the start if the player is on it)
+					double fromX = player.getX() - ball.getX();
+					double fromZ = player.getZ() - ball.getZ();
+					double len = Math.hypot(fromX, fromZ);
+					if (len < 0.05) {
+						fromX = player.getX() - homeX;
+						fromZ = player.getZ() - homeZ;
+						len = Math.hypot(fromX, fromZ);
+					}
+					if (len < 0.05) {
+						fromX = 1;
+						fromZ = 0;
+						len = 1;
+					}
+					awayX = ball.getX() + fromX / len * RELEASE_DISTANCE;
+					awayZ = ball.getZ() + fromZ / len * RELEASE_DISTANCE;
 					state = State.HOME;
 					return;
 				}
@@ -237,9 +256,19 @@ public final class BeachBall {
 				walkTo(player, tx, tz, DEAD_ZONE);
 			}
 			case HOME -> {
-				if (!walkTo(player, homeX, homeZ, HOME_RADIUS)) {
+				if (!walkTo(player, awayX, awayZ, HOME_RADIUS)) {
 					state = State.WAIT_END;
 					timer = 0;
+				}
+			}
+			case RETURN -> {
+				// the run is over: back to the start spot before the next ball
+				if (!walkTo(player, homeX, homeZ, HOME_RADIUS)) {
+					if (slotOfBall(player) < 0) {
+						stop("out of balls");
+					} else {
+						state = State.USE;
+					}
 				}
 			}
 			case WAIT_END -> {
@@ -249,11 +278,7 @@ public final class BeachBall {
 			}
 			case DELAY -> {
 				if (--timer <= 0) {
-					if (slotOfBall(player) < 0) {
-						stop("out of balls");
-					} else {
-						state = State.USE;
-					}
+					state = State.RETURN;
 				}
 			}
 			default -> {
