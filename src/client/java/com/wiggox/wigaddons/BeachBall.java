@@ -41,6 +41,7 @@ public final class BeachBall {
 	private static boolean clickDown;
 	private static int fwd;
 	private static int left;
+	private static boolean sneaking;
 
 	private BeachBall() {
 	}
@@ -113,6 +114,7 @@ public final class BeachBall {
 		state = State.OFF;
 		fwd = 0;
 		left = 0;
+		sneaking = false;
 		Chat.info("Beach ball stopped: " + reason + " (" + runs + " runs).");
 	}
 
@@ -129,6 +131,11 @@ public final class BeachBall {
 
 	public static int forward() {
 		return fwd;
+	}
+
+	/** Whether sneak is held: close to where it is going it creeps, so it does not overshoot. */
+	public static boolean sneak() {
+		return sneaking && state != State.OFF;
 	}
 
 	public static int strafeLeft() {
@@ -152,6 +159,9 @@ public final class BeachBall {
 		}
 		fwd = 0;
 		left = 0;
+		if (state != State.BOUNCE && state != State.HOME) {
+			sneaking = false;
+		}
 		if (state == State.OFF) {
 			return;
 		}
@@ -275,7 +285,14 @@ public final class BeachBall {
 	private static boolean walkTo(LocalPlayer player, double x, double z, double deadZone) {
 		double dx = x - player.getX();
 		double dz = z - player.getZ();
-		if (Math.hypot(dx, dz) <= deadZone) {
+		double distance = Math.hypot(dx, dz);
+		// creep (sneak) for the last bit, for precise steps that do not overshoot; walk normally when further away
+		if (sneaking && distance > 1.2) {
+			sneaking = false;
+		} else if (!sneaking && distance < 0.8) {
+			sneaking = true;
+		}
+		if (distance <= deadZone) {
 			return false;
 		}
 		double yaw = Math.toRadians(player.getYRot());
