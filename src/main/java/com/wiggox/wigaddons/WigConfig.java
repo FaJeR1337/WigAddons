@@ -167,6 +167,10 @@ public final class WigConfig {
 	public boolean autoclickerOn = false;
 	public int autoLeftCps = 10;
 	public int autoLeftKey = 0;
+	/** Holding the left mouse button (the attack key) runs the left autoclicker too. */
+	public boolean autoLeftMouse = true;
+	/** The left autoclicker does nothing while the held item has Mining Speed in its lore (pickaxes, drills). */
+	public boolean autoLeftIgnoreMining = true;
 	public int autoRightCps = 10;
 	public int autoRightKey = 0;
 	public boolean experimentsHud = true;

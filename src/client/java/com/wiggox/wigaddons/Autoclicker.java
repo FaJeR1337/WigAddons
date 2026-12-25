@@ -43,7 +43,14 @@ public final class Autoclicker {
 			return;
 		}
 		long now = System.currentTimeMillis();
-		if (held(mc, config.autoLeftKey) && !isAttackOrUse(mc, config.autoLeftKey) && config.autoLeftCps > 0) {
+		boolean mouseHeld = config.autoLeftMouse && attackHeld(mc);
+		boolean leftWanted = (mouseHeld || (held(mc, config.autoLeftKey) && !isAttackOrUse(mc, config.autoLeftKey)))
+			&& config.autoLeftCps > 0 && !(config.autoLeftIgnoreMining && holdsMiningTool(mc));
+		if (leftWanted) {
+			if (nextLeft == 0 && mouseHeld) {
+				// the real click of the press just happened: the next one comes after a full interval
+				nextLeft = now + interval(config.autoLeftCps);
+			}
 			if (now >= nextLeft) {
 				click(mc.options.keyAttack);
 				pressedLeft = true;
@@ -61,6 +68,33 @@ public final class Autoclicker {
 		} else {
 			nextRight = 0;
 		}
+	}
+
+	/** Whether the key bound to attack (the left mouse button unless it was rebound) is physically down. */
+	private static boolean attackHeld(Minecraft mc) {
+		InputConstants.Key key = InputConstants.getKey(mc.options.keyAttack.saveString());
+		long window = mc.getWindow().handle();
+		if (key.getType() == InputConstants.Type.MOUSE) {
+			return org.lwjgl.glfw.GLFW.glfwGetMouseButton(window, key.getValue()) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
+		}
+		return InputConstants.isKeyDown(mc.getWindow(), key.getValue());
+	}
+
+	/** Whether the held item has a Mining Speed line in its lore: pickaxes, drills and the like. */
+	static boolean holdsMiningTool(Minecraft mc) {
+		if (mc.player == null) {
+			return false;
+		}
+		net.minecraft.world.item.component.ItemLore lore = mc.player.getMainHandItem().get(net.minecraft.core.component.DataComponents.LORE);
+		if (lore == null) {
+			return false;
+		}
+		for (net.minecraft.network.chat.Component line : lore.lines()) {
+			if (line.getString().contains("Mining Speed:")) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/** Milliseconds to the next click: the clicks per second, one more or less, as the humanizer. */
