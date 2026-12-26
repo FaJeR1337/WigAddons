@@ -52,6 +52,14 @@ public final class BeachBall {
 	private static long logStart;
 	private static long logLast;
 	private static boolean sprintAway;
+	/** Where the view is locked: the mouse does not turn it while the script runs, so any change is the server's. */
+	private static float lockYaw;
+	private static float lockPitch;
+	private static int expectedSlot = -1;
+	private static long serverSlotAt;
+	private static net.minecraft.world.phys.Vec3 lastPos;
+	private static double lastSpeed;
+	private static Object lastLevel;
 	/** How far off the ball has to be before the precise mode steps; a little different for every ball so it is not exact. */
 	private static double stepAt = 0.25;
 	private static int lastFwd;
@@ -107,7 +115,6 @@ public final class BeachBall {
 			} else if (text.contains("You kept the Bouncy Beach Ball in the air") || text.contains("Your Bouncy Beach Ball hit the")) {
 				runs++;
 				if (state == State.BOUNCE || state == State.HOME || state == State.WAIT_END) {
-					Chat.info("Run over: " + text.replaceAll("§.", "").trim());
 					if ((state == State.BOUNCE || state == State.WAIT_END) && bounces < WigState.config.ballBounces) {
 						Chat.info("Lost the ball early. Last seen: " + lastSeen);
 					}
@@ -192,6 +199,10 @@ public final class BeachBall {
 		}
 		homeX = mc.player.getX();
 		homeZ = mc.player.getZ();
+		lockYaw = mc.player.getYRot();
+		lockPitch = mc.player.getXRot();
+		expectedSlot = mc.player.getInventory().getSelectedSlot();
+		lastPos = null;
 		runs = 0;
 		tries = 0;
 		state = State.USE;
@@ -209,6 +220,60 @@ public final class BeachBall {
 		sneaking = false;
 		sprintAway = false;
 		Chat.info("Beach ball stopped: " + reason + " (" + runs + " runs).");
+	}
+
+	/** The server changed the held slot (a macro check or a warp), not the player. */
+	public static void onServerHeldSlot() {
+		serverSlotAt = System.nanoTime();
+	}
+
+	/** Things a server might check for: the view turned, the held slot changed, a teleport. */
+	private static void checkMacro(Minecraft mc, LocalPlayer player) {
+		double limit = WigState.config.rotationStopDegrees;
+		double yaw = Math.abs(net.minecraft.util.Mth.wrapDegrees(player.getYRot() - lockYaw));
+		double pitch = Math.abs(player.getXRot() - lockPitch);
+		if (yaw >= limit || pitch >= limit) {
+			lockYaw = player.getYRot();
+			lockPitch = player.getXRot();
+			macro("Your view was turned by something else");
+			if (state == State.OFF) {
+				return;
+			}
+		}
+		int slot = player.getInventory().getSelectedSlot();
+		if (slot != expectedSlot) {
+			expectedSlot = slot;
+			if (System.nanoTime() - serverSlotAt < 300_000_000L) {
+				macro("The hotbar slot was changed");
+			} else {
+				stop("you changed the hotbar slot");
+			}
+			if (state == State.OFF) {
+				return;
+			}
+		}
+		net.minecraft.world.phys.Vec3 now = player.position();
+		if (lastPos != null && (mc.level != lastLevel || Teleport.teleported(now.distanceTo(lastPos), lastSpeed))) {
+			macro("You were teleported");
+		}
+		lastPos = now;
+		lastLevel = mc.level;
+		lastSpeed = player.getDeltaMovement().length();
+	}
+
+	/** A macro check: with the ping well above the average or a slow server it may only be lag (a note, and it carries on); otherwise the alarm sounds and it stops. */
+	private static void macro(String reason) {
+		String lag = Runner.lagNote();
+		if (lag != null) {
+			Chat.info("Possible macro check (" + reason.toLowerCase(Locale.ROOT) + "), but " + lag + ". Carrying on.");
+			return;
+		}
+		Minecraft mc = Minecraft.getInstance();
+		Compat.setTimes(mc, 0, 100, 20);
+		Compat.setTitle(mc, net.minecraft.network.chat.Component.literal("WARNING").withColor(0xFF5555));
+		Compat.setSubtitle(mc, net.minecraft.network.chat.Component.literal(reason).withColor(0xFF5555));
+		Runner.alarm();
+		stop("a macro check was detected (" + reason.toLowerCase(Locale.ROOT) + ")");
 	}
 
 	/** The player pressed a movement key of their own. */
@@ -274,6 +339,10 @@ public final class BeachBall {
 			stop("a screen was opened");
 			return;
 		}
+		checkMacro(mc, player);
+		if (state == State.OFF) {
+			return;
+		}
 		switch (state) {
 			case USE -> {
 				int slot = slotOfBall(player);
@@ -286,6 +355,7 @@ public final class BeachBall {
 					before.add(e.getId());
 				}
 				player.getInventory().setSelectedSlot(slot);
+				expectedSlot = slot;
 				bounces = 0;
 				ballId = -1;
 				KeyMapping use = mc.options.keyUse;

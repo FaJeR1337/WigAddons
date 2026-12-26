@@ -16,10 +16,10 @@ public abstract class MouseHandlerMixin {
 	@Shadow
 	private double accumulatedDY;
 
-	/** While a route runs the mouse doesn't turn the player. The movement is dropped, not saved up for later. */
+	/** While a route or the beach ball script runs the mouse doesn't turn the player. The movement is dropped, not saved up for later. */
 	@Inject(method = "turnPlayer", at = @At("HEAD"), cancellable = true)
 	private void wigaddons$lockMouse(double deltaTime, CallbackInfo ci) {
-		if (Runner.isRunning()) {
+		if (Runner.isRunning() || com.wiggox.wigaddons.BeachBall.isActive()) {
 			this.accumulatedDX = 0.0;
 			this.accumulatedDY = 0.0;
 			ci.cancel();

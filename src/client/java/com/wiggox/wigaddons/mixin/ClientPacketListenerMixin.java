@@ -39,5 +39,6 @@ public abstract class ClientPacketListenerMixin {
 	@Inject(method = "handleSetHeldSlot", at = @At("HEAD"))
 	private void wigaddons$heldSlot(ClientboundSetHeldSlotPacket packet, CallbackInfo ci) {
 		Runner.onServerHeldSlot();
+		com.wiggox.wigaddons.BeachBall.onServerHeldSlot();
 	}
 }

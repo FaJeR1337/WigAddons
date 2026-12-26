@@ -2872,6 +2872,24 @@ public final class Runner {
 		}
 	}
 
+	/** Plays the macro check alarm (for the other scripts). */
+	public static void alarm() {
+		playAlarm();
+	}
+
+	/** Why a macro check may be only lag (ping well above the average, or a slow server), or null when it may not. */
+	public static String lagNote() {
+		int ping = currentPing();
+		boolean highPing = PING.above(ping);
+		boolean lowTps = TPS.low(System.nanoTime());
+		if (!highPing && !lowTps) {
+			return null;
+		}
+		return (highPing ? "your ping was " + ping + " ms, well above your average of " + Math.round(PING.average()) + " ms" : "")
+			+ (highPing && lowTps ? " and " : "")
+			+ (lowTps ? "the server was running at " + String.format(java.util.Locale.ROOT, "%.1f", TPS.tps()) + " TPS" : "");
+	}
+
 	private static void showWarning(Minecraft mc) {
 		warningTimer = WARNING_REFRESH_TICKS;
 		Compat.setTimes(mc, 0, WARNING_REFRESH_TICKS * 2, 0);
