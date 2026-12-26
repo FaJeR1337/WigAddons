@@ -23,7 +23,6 @@ import net.minecraft.world.item.Items;
  * The ball is an unnamed armor stand with a player head that appears right after the ball is used; the bounces are read from the action bar.
  */
 public final class BeachBall {
-	private static final Pattern BOUNCES = Pattern.compile("Bounces:\\D*(\\d+)");
 	private static final double DEAD_ZONE = 0.15;
 	private static final double HOME_RADIUS = 0.5;
 
@@ -46,6 +45,7 @@ public final class BeachBall {
 	private static boolean falling;
 	private static String lastSeen = "";
 	private static boolean logCounts;
+	private static boolean rawShown;
 	private static int loggedCount = -1;
 	private static long logStart;
 	private static long logLast;
@@ -65,23 +65,29 @@ public final class BeachBall {
 		ClientTickEvents.END_CLIENT_TICK.register(BeachBall::tick);
 		ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
 			String plain = message.getString();
-			if (logCounts && plain.contains("Bounces:") && !plain.startsWith("[WigAddons]")) {
-				Matcher seen = BOUNCES.matcher(plain);
-				if (seen.find()) {
-					int n = Integer.parseInt(seen.group(1));
-					if (n != loggedCount) {
-						long now = System.currentTimeMillis();
-						if (loggedCount < 0 || n < loggedCount) {
-							logStart = now;
-							logLast = now;
-						}
-						Chat.info(String.format("Bounces: %d  (+%.1fs, %.1fs in)", n, (now - logLast) / 1000.0, (now - logStart) / 1000.0));
-						loggedCount = n;
+			int read = plain.startsWith("[WigAddons]") ? -1 : readBounces(plain);
+			if (logCounts && read >= 0) {
+				if (read != loggedCount) {
+					long now = System.currentTimeMillis();
+					if (loggedCount < 0 || read < loggedCount) {
+						logStart = now;
 						logLast = now;
 					}
+					Chat.info(String.format("Bounces: %d  (+%.1fs, %.1fs in)", read, (now - logLast) / 1000.0, (now - logStart) / 1000.0));
+					loggedCount = read;
+					logLast = now;
 				}
 			} else if (logCounts && plain.contains("Bouncy Beach Ball") && !plain.startsWith("[WigAddons]")) {
 				loggedCount = -1;
+			} else if (logCounts && overlay && !rawShown && read < 0 && !plain.startsWith("[WigAddons]")) {
+				// an action bar line with no Bounces in it: shown once, character by character, to see what the game really sends
+				rawShown = true;
+				StringBuilder raw = new StringBuilder();
+				for (int i = 0; i < plain.length() && i < 80; i++) {
+					char c = plain.charAt(i);
+					raw.append(c >= 32 && c < 127 ? String.valueOf(c) : String.format("<U+%04X>", (int) c));
+				}
+				Chat.info("Action bar without Bounces (once): " + raw);
 			}
 			if (state == State.OFF) {
 				return;
@@ -90,11 +96,8 @@ public final class BeachBall {
 			if (text.startsWith("[WigAddons]")) {
 				return;
 			}
-			if (text.contains("Bounces:")) {
-				Matcher m = BOUNCES.matcher(text);
-				if (m.find()) {
-					bounces = Integer.parseInt(m.group(1));
-				}
+			if (read >= 0) {
+				bounces = read;
 				return;
 			}
 			if (text.contains("You can't use this here")) {
@@ -118,8 +121,50 @@ public final class BeachBall {
 	public static int toggleLog() {
 		logCounts = !logCounts;
 		loggedCount = -1;
+		rawShown = false;
 		Chat.info("Bounce log " + (logCounts ? "on: every change of the Bounces number is printed." : "off."));
 		return 1;
+	}
+
+	/**
+	 * The number after "Bounces:" in an action bar line, or -1 when there is none. The text is cleaned first (look-alike letters turned into
+	 * ordinary ones, hidden characters dropped, every kind of space a plain one), so odd characters in the line don't hide it.
+	 */
+	static int readBounces(String text) {
+		String folded = java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFKD).toLowerCase(Locale.ROOT);
+		StringBuilder clean = new StringBuilder();
+		for (int i = 0; i < folded.length(); i++) {
+			char c = folded.charAt(i);
+			switch (c) {
+				case '\u0430' -> c = 'a';
+				case '\u0435' -> c = 'e';
+				case '\u043e', '\u03bf' -> c = 'o';
+				case '\u0440', '\u03c1' -> c = 'p';
+				case '\u0441' -> c = 'c';
+				case '\u0445' -> c = 'x';
+				case '\u0443' -> c = 'y';
+				case '\u0456', '\u0131' -> c = 'i';
+				case '\u043c' -> c = 'm';
+				case '\u0433' -> c = 'r';
+				case '\u0432' -> c = 'v';
+				case '\u0455' -> c = 's';
+				default -> {
+				}
+			}
+			int type = Character.getType(c);
+			if (type == Character.FORMAT || type == Character.NON_SPACING_MARK || type == Character.ENCLOSING_MARK || type == Character.COMBINING_SPACING_MARK) {
+				continue; // hidden characters and accents
+			}
+			if (c >= 'a' && c <= 'z') {
+				clean.append(c);
+			} else if (Character.isDigit(c)) {
+				clean.append((char) ('0' + Character.digit(c, 10)));
+			} else {
+				clean.append(' ');
+			}
+		}
+		Matcher m = Pattern.compile("ounces\\D{0,8}?(\\d+)").matcher(clean);
+		return m.find() ? Integer.parseInt(m.group(1)) : -1;
 	}
 
 	public static boolean isActive() {
