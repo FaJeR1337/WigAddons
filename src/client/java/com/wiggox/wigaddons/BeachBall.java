@@ -44,15 +44,11 @@ public final class BeachBall {
 	private static boolean sneaking;
 	private static double lastBallY = Double.NaN;
 	private static boolean falling;
-	/** The bounces counted from the ball's own movement (a rise after a fall), in case the action bar stops saying. */
-	private static int ownBounces;
-	private static double lowest = Double.MAX_VALUE;
 	private static String lastSeen = "";
 	private static boolean logCounts;
 	private static int loggedCount = -1;
 	private static long logStart;
 	private static long logLast;
-	private static long lastBarAt;
 	private static boolean sprintAway;
 	/** How far off the ball has to be before the precise mode steps; a little different for every ball so it is not exact. */
 	private static double stepAt = 0.25;
@@ -98,7 +94,6 @@ public final class BeachBall {
 				Matcher m = BOUNCES.matcher(text);
 				if (m.find()) {
 					bounces = Integer.parseInt(m.group(1));
-					lastBarAt = System.currentTimeMillis();
 				}
 				return;
 			}
@@ -245,8 +240,6 @@ public final class BeachBall {
 				}
 				player.getInventory().setSelectedSlot(slot);
 				bounces = 0;
-				ownBounces = 0;
-				lastBarAt = 0;
 				ballId = -1;
 				KeyMapping use = mc.options.keyUse;
 				use.setDown(true);
@@ -261,7 +254,6 @@ public final class BeachBall {
 					ballId = ball.getId();
 					lastBallY = Double.NaN;
 					falling = false;
-					lowest = Double.MAX_VALUE;
 					stepAt = 0.12 + Math.random() * 0.08;
 					state = State.BOUNCE;
 					timer = 0;
@@ -282,29 +274,18 @@ public final class BeachBall {
 					timer = 0;
 					return;
 				}
-				// the ball's own movement: a rise after a fall is a bounce, and tells whether to stand still or move
+				// whether the ball is rising or falling: stand still while it rises, move once it falls
 				double y = ball.getY();
 				if (!Double.isNaN(lastBallY)) {
 					if (y < lastBallY - 0.01) {
 						falling = true;
-						lowest = Math.min(lowest, y);
-					} else if (y > lastBallY + 0.01 && falling) {
-						// only a real launch counts as a bounce: well above the lowest point of the fall, not a wobble of the position
-						if (y > lowest + 0.6) {
-							ownBounces++;
-							falling = false;
-							lowest = Double.MAX_VALUE;
-						}
-					}
-					if (!falling) {
-						lowest = Double.MAX_VALUE;
+					} else if (y > lastBallY + 0.01) {
+						falling = false;
 					}
 				}
 				lastBallY = y;
 				lastSeen = String.format("ball off the head by %.2f, %.2f (ahead/aside in blocks N/E), %.1f above, %s, you %s, at bounce %d", ball.getX() - player.getX(), ball.getZ() - player.getZ(), y - player.getY(), falling ? "falling" : "rising", sneak() ? "sneaking" : "standing", bounces);
-				// the action bar's count, unless it has gone quiet: then the ball's own
-				int count = System.currentTimeMillis() - lastBarAt < 6000 ? bounces : Math.max(bounces, ownBounces);
-				if (count >= WigState.config.ballBounces) {
+				if (bounces >= WigState.config.ballBounces) {
 					// let it go: walk out from under it, away from where the ball is (straight away from the start if the player is on it)
 					double fromX = player.getX() - ball.getX();
 					double fromZ = player.getZ() - ball.getZ();
