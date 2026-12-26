@@ -23,7 +23,7 @@ import net.minecraft.world.item.Items;
  * The ball is an unnamed armor stand with a player head that appears right after the ball is used; the bounces are read from the action bar.
  */
 public final class BeachBall {
-	private static final Pattern BOUNCES = Pattern.compile("Bounces:\\s*(\\d+)");
+	private static final Pattern BOUNCES = Pattern.compile("Bounces:\\D*(\\d+)");
 	private static final double DEAD_ZONE = 0.15;
 	private static final double HOME_RADIUS = 0.5;
 
@@ -69,7 +69,7 @@ public final class BeachBall {
 		ClientTickEvents.END_CLIENT_TICK.register(BeachBall::tick);
 		ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
 			String plain = message.getString();
-			if (logCounts && overlay && !plain.startsWith("[WigAddons]")) {
+			if (logCounts && plain.contains("Bounces:") && !plain.startsWith("[WigAddons]")) {
 				Matcher seen = BOUNCES.matcher(plain);
 				if (seen.find()) {
 					int n = Integer.parseInt(seen.group(1));
@@ -84,7 +84,7 @@ public final class BeachBall {
 						logLast = now;
 					}
 				}
-			} else if (logCounts && !overlay && plain.contains("Bouncy Beach Ball") && !plain.startsWith("[WigAddons]")) {
+			} else if (logCounts && plain.contains("Bouncy Beach Ball") && !plain.startsWith("[WigAddons]")) {
 				loggedCount = -1;
 			}
 			if (state == State.OFF) {
@@ -94,7 +94,7 @@ public final class BeachBall {
 			if (text.startsWith("[WigAddons]")) {
 				return;
 			}
-			if (overlay) {
+			if (text.contains("Bounces:")) {
 				Matcher m = BOUNCES.matcher(text);
 				if (m.find()) {
 					bounces = Integer.parseInt(m.group(1));
