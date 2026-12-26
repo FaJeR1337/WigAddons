@@ -48,6 +48,10 @@ public final class BeachBall {
 	private static int ownBounces;
 	private static double lowest = Double.MAX_VALUE;
 	private static String lastSeen = "";
+	private static boolean logCounts;
+	private static int loggedCount = -1;
+	private static long logStart;
+	private static long logLast;
 	private static long lastBarAt;
 	private static boolean sprintAway;
 	/** How far off the ball has to be before the precise mode steps; a little different for every ball so it is not exact. */
@@ -64,6 +68,25 @@ public final class BeachBall {
 	public static void register() {
 		ClientTickEvents.END_CLIENT_TICK.register(BeachBall::tick);
 		ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+			String plain = message.getString();
+			if (logCounts && overlay && !plain.startsWith("[WigAddons]")) {
+				Matcher seen = BOUNCES.matcher(plain);
+				if (seen.find()) {
+					int n = Integer.parseInt(seen.group(1));
+					if (n != loggedCount) {
+						long now = System.currentTimeMillis();
+						if (loggedCount < 0 || n < loggedCount) {
+							logStart = now;
+							logLast = now;
+						}
+						Chat.info(String.format("Bounces: %d  (+%.1fs, %.1fs in)", n, (now - logLast) / 1000.0, (now - logStart) / 1000.0));
+						loggedCount = n;
+						logLast = now;
+					}
+				}
+			} else if (logCounts && !overlay && plain.contains("Bouncy Beach Ball") && !plain.startsWith("[WigAddons]")) {
+				loggedCount = -1;
+			}
 			if (state == State.OFF) {
 				return;
 			}
@@ -94,6 +117,14 @@ public final class BeachBall {
 				}
 			}
 		});
+	}
+
+	/** /wig ball log: prints every change of the Bounces number with the seconds since the last change and since the first. */
+	public static int toggleLog() {
+		logCounts = !logCounts;
+		loggedCount = -1;
+		Chat.info("Bounce log " + (logCounts ? "on: every change of the Bounces number is printed." : "off."));
+		return 1;
 	}
 
 	public static boolean isActive() {

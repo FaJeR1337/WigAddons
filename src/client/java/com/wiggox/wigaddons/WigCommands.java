@@ -132,6 +132,7 @@ public final class WigCommands {
 				.then(ClientCommands.literal("sack").executes(c -> RitualSack.print()))
 				.then(ClientCommands.literal("sacrifice").executes(c -> RitualSacrifice.toggle())))
 			.then(ClientCommands.literal("ball").executes(c -> BeachBall.toggle())
+				.then(ClientCommands.literal("log").executes(c -> BeachBall.toggleLog()))
 				.then(ClientCommands.literal("debug").executes(c -> BallDebug.start())))
 			.then(ClientCommands.literal("stop").executes(c -> stop()))
 			.then(ClientCommands.literal("waypoints").executes(c -> toggleWaypoints()))
