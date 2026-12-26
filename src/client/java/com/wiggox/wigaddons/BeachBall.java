@@ -24,6 +24,8 @@ import net.minecraft.world.item.Items;
  */
 public final class BeachBall {
 	private static final double DEAD_ZONE = 0.15;
+	/** How far off-centre it stands, on the side away from the start, at most: this bounces the ball back toward the start. */
+	private static final double STEER = 0.2;
 	private static final double HOME_RADIUS = 0.5;
 
 	private enum State { OFF, USE, WAIT_BALL, BOUNCE, HOME, WAIT_END, DELAY, RETURN }
@@ -359,7 +361,7 @@ public final class BeachBall {
 				double away = Math.hypot(awayX, awayZ);
 				if (away > 1.0E-3) {
 					// the further the ball is from the start, the more off-centre (up to the steering setting)
-					double lean = Math.min(Math.min(WigState.config.ballSteer, 0.2), away * 0.25);
+					double lean = Math.min(STEER, away * 0.25);
 					tx += awayX / away * lean;
 					tz += awayZ / away * lean;
 				}

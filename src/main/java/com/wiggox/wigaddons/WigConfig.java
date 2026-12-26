@@ -148,8 +148,6 @@ public final class WigConfig {
 	public int tinyReaction = 500;
 	/** The beach ball script: how many bounces before it lets the ball drop. */
 	public int ballBounces = 40;
-	/** The beach ball script: how far off-centre (in blocks) it stands, on the side away from the start, to bounce the ball back toward the start (0 is off). */
-	public double ballSteer = 0.35;
 	/** Claim the filled dragon fragment buy orders by itself while the Bazaar orders menu is open. */
 	public boolean ritualClaim = false;
 	public String ritualDragon = "Holy";
@@ -526,7 +524,6 @@ public final class WigConfig {
 		tinySneakHold = Math.max(50, Math.min(3000, tinySneakHold));
 		tinyReaction = Math.max(0, Math.min(2000, tinyReaction));
 		ballBounces = Math.max(1, Math.min(200, ballBounces));
-		ballSteer = Math.max(0, Math.min(0.6, ballSteer));
 		ritualMaxOrderSize = Math.max(0, Math.min(71_680, ritualMaxOrderSize));
 		if (!(ritualMinProfit >= 0 && ritualMinProfit <= 1e12)) {
 			ritualMinProfit = d.ritualMinProfit;
