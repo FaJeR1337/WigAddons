@@ -24,7 +24,7 @@ import net.minecraft.world.item.Items;
  */
 public final class BeachBall {
 	private static final Pattern BOUNCES = Pattern.compile("Bounces:\\s*(\\d+)");
-	private static final double DEAD_ZONE = 0.3;
+	private static final double DEAD_ZONE = 0.15;
 	private static final double HOME_RADIUS = 0.5;
 
 	private enum State { OFF, USE, WAIT_BALL, BOUNCE, HOME, WAIT_END, DELAY, RETURN }
@@ -47,6 +47,7 @@ public final class BeachBall {
 	/** The bounces counted from the ball's own movement (a rise after a fall), in case the action bar stops saying. */
 	private static int ownBounces;
 	private static double lowest = Double.MAX_VALUE;
+	private static String lastSeen = "";
 	private static long lastBarAt;
 	private static boolean sprintAway;
 	/** How far off the ball has to be before the precise mode steps; a little different for every ball so it is not exact. */
@@ -84,6 +85,9 @@ public final class BeachBall {
 				runs++;
 				if (state == State.BOUNCE || state == State.HOME || state == State.WAIT_END) {
 					Chat.info("Run over: " + text.replaceAll("§.", "").trim());
+					if (state == State.BOUNCE) {
+						Chat.info("Lost the ball early. Last seen: " + lastSeen);
+					}
 					state = State.DELAY;
 					timer = 20 + (int) (Math.random() * 15);
 					ballId = -1;
@@ -227,7 +231,7 @@ public final class BeachBall {
 					lastBallY = Double.NaN;
 					falling = false;
 					lowest = Double.MAX_VALUE;
-					stepAt = 0.2 + Math.random() * 0.15;
+					stepAt = 0.12 + Math.random() * 0.08;
 					state = State.BOUNCE;
 					timer = 0;
 				} else if (++timer > 40) {
@@ -266,6 +270,7 @@ public final class BeachBall {
 					}
 				}
 				lastBallY = y;
+				lastSeen = String.format("ball off the head by %.2f, %.2f (ahead/aside in blocks N/E), %.1f above, %s, you %s, at bounce %d", ball.getX() - player.getX(), ball.getZ() - player.getZ(), y - player.getY(), falling ? "falling" : "rising", sneak() ? "sneaking" : "standing", bounces);
 				// the action bar's count, unless it has gone quiet: then the ball's own
 				int count = System.currentTimeMillis() - lastBarAt < 6000 ? bounces : Math.max(bounces, ownBounces);
 				if (count >= WigState.config.ballBounces) {
@@ -297,7 +302,7 @@ public final class BeachBall {
 				double away = Math.hypot(awayX, awayZ);
 				if (away > 1.0E-3) {
 					// the further the ball is from the start, the more off-centre (up to the steering setting)
-					double lean = Math.min(WigState.config.ballSteer, away * 0.25);
+					double lean = Math.min(Math.min(WigState.config.ballSteer, 0.2), away * 0.25);
 					tx += awayX / away * lean;
 					tz += awayZ / away * lean;
 				}
