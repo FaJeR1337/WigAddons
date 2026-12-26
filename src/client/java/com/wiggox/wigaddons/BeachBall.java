@@ -85,7 +85,7 @@ public final class BeachBall {
 				runs++;
 				if (state == State.BOUNCE || state == State.HOME || state == State.WAIT_END) {
 					Chat.info("Run over: " + text.replaceAll("§.", "").trim());
-					if (state == State.BOUNCE) {
+					if ((state == State.BOUNCE || state == State.WAIT_END) && bounces < WigState.config.ballBounces) {
 						Chat.info("Lost the ball early. Last seen: " + lastSeen);
 					}
 					state = State.DELAY;
