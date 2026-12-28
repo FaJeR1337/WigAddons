@@ -36,7 +36,8 @@ public final class TabNameColor {
 		// a gradient in the form <gradient:#from:#to>Name</gradient>: the colour of each letter is worked out between the two
 		gradientEntry("<gradient:#8E2DE2:#4A00E0>Wiggox</gradient>"),
 		// light purple: the colour of mythic items
-		Map.entry("ocKebin", new NameStyle(0xFF55FF, false, null, 0, null, 0)));
+		Map.entry("ocKebin", new NameStyle(0xFF55FF, false, null, 0, null, 0)),
+		Map.entry("EliteSouper", new NameStyle(0xFF55FF, false, null, 0, null, 0)));
 
 	/** A name and its look from "<gradient:#8E2DE2:#4A00E0>Wiggox</gradient>": the letters go in even steps from the first colour to the second. */
 	static Map.Entry<String, NameStyle> gradientEntry(String tag) {
