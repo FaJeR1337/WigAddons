@@ -29,12 +29,37 @@ import net.minecraft.world.scores.PlayerTeam;
  * prefix, the name, a suffix), one is put together from those.
  */
 public final class TabNameColor {
+	private static final Pattern GRADIENT_TAG = Pattern.compile("^<gradient:#([0-9A-Fa-f]{6}):#([0-9A-Fa-f]{6})>(.+)</gradient>$");
+
 	/** The names with a colour of their own in the tab list, and the colour: hardcoded, nobody can set one. */
-	private static final Map<String, NameStyle> NAME_COLORS = Map.of(
-		// a gradient, one colour for each letter: W i g g o x
-		"Wiggox", new NameStyle(0x8E2DE2, false, null, 0, null, 0, new int[] {0x8E2DE2, 0x8024E2, 0x731BE1, 0x6512E1, 0x5809E0, 0x4A00E0}),
+	private static final Map<String, NameStyle> NAME_COLORS = Map.ofEntries(
+		// a gradient in the form <gradient:#from:#to>Name</gradient>: the colour of each letter is worked out between the two
+		gradientEntry("<gradient:#8E2DE2:#4A00E0>Wiggox</gradient>"),
 		// light purple: the colour of mythic items
-		"ocKebin", new NameStyle(0xFF55FF, false, null, 0, null, 0));
+		Map.entry("ocKebin", new NameStyle(0xFF55FF, false, null, 0, null, 0)));
+
+	/** A name and its look from "<gradient:#8E2DE2:#4A00E0>Wiggox</gradient>": the letters go in even steps from the first colour to the second. */
+	static Map.Entry<String, NameStyle> gradientEntry(String tag) {
+		Matcher m = GRADIENT_TAG.matcher(tag);
+		if (!m.matches()) {
+			throw new IllegalArgumentException("not a gradient tag: " + tag);
+		}
+		int from = Integer.parseInt(m.group(1), 16);
+		int to = Integer.parseInt(m.group(2), 16);
+		String name = m.group(3);
+		int[] letters = new int[name.length()];
+		for (int i = 0; i < letters.length; i++) {
+			double t = letters.length == 1 ? 0 : i / (double) (letters.length - 1);
+			int rgb = 0;
+			for (int shift = 16; shift >= 0; shift -= 8) {
+				int a = (from >> shift) & 0xFF;
+				int b = (to >> shift) & 0xFF;
+				rgb |= (int) Math.round(a + (b - a) * t) << shift;
+			}
+			letters[i] = rgb;
+		}
+		return Map.entry(name, new NameStyle(letters[0], false, null, 0, null, 0, letters));
+	}
 
 	/** How a name is drawn: its colour, whether it is bold, the text (in its own colour) shown in place of the level number in the brackets, or null to leave the number, and a symbol (in its own colour) after the name, or null for none. */
 	record NameStyle(int color, boolean bold, String levelText, int levelTextColor, String suffix, int suffixColor, int[] letters) {
