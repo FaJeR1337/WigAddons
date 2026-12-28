@@ -38,8 +38,7 @@ public final class TabNameColor {
 		gradientEntry("<gradient:#8E2DE2:#4A00E0>Wiggox</gradient>"),
 		// bold and italic, a gradient from magenta to violet
 		gradientEntry("<bold><italic><gradient:#FF00FF:#8000FF>ocKebin</gradient></italic></bold>"),
-		// light blue, bold and italic; spelled with a capital and without, as the name has been written both ways
-		gradientEntry("<bold><italic><gradient:#86BDCA:#17B1D3>Officerhook</gradient></italic></bold>"),
+		// light blue, bold and italic
 		gradientEntry("<bold><italic><gradient:#86BDCA:#17B1D3>officerhook</gradient></italic></bold>"),
 		// italic, three colours: black, dark red, red
 		gradientEntry("<italic><gradient:#000000:#850000:#FF0000>hiodio</gradient></italic>"),
