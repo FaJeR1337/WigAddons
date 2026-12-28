@@ -37,6 +37,9 @@ public final class TabNameColor {
 		gradientEntry("<gradient:#8E2DE2:#4A00E0>Wiggox</gradient>"),
 		// bold and italic, a gradient from magenta to violet
 		gradientEntry("<bold><italic><gradient:#FF00FF:#8000FF>ocKebin</gradient></italic></bold>"),
+		// light blue, bold and italic; spelled with a capital and without, as the name has been written both ways
+		gradientEntry("<bold><italic><gradient:#86BDCA:#17B1D3>Officerhook</gradient></italic></bold>"),
+		gradientEntry("<bold><italic><gradient:#86BDCA:#17B1D3>officerhook</gradient></italic></bold>"),
 		// light purple: the colour of mythic items
 		Map.entry("EliteSouper", new NameStyle(0xFF55FF, false, null, 0, null, 0)));
 
