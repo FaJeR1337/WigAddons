@@ -29,7 +29,8 @@ import net.minecraft.world.scores.PlayerTeam;
  * prefix, the name, a suffix), one is put together from those.
  */
 public final class TabNameColor {
-	private static final Pattern GRADIENT_TAG = Pattern.compile("^((?:<(?:bold|italic)>)*)<gradient:#([0-9A-Fa-f]{6}):#([0-9A-Fa-f]{6})>(.+)</gradient>(?:</(?:bold|italic)>)*$");
+
+	private static final Pattern GRADIENT_TAG = Pattern.compile("^((?:<(?:bold|italic)>)*)<gradient:((?:#[0-9A-Fa-f]{6})(?::#[0-9A-Fa-f]{6})+)>(.+)</gradient>(?:</(?:bold|italic)>)*$");
 
 	/** The names with a colour of their own in the tab list, and the colour: hardcoded, nobody can set one. */
 	private static final Map<String, NameStyle> NAME_COLORS = Map.ofEntries(
@@ -40,10 +41,15 @@ public final class TabNameColor {
 		// light blue, bold and italic; spelled with a capital and without, as the name has been written both ways
 		gradientEntry("<bold><italic><gradient:#86BDCA:#17B1D3>Officerhook</gradient></italic></bold>"),
 		gradientEntry("<bold><italic><gradient:#86BDCA:#17B1D3>officerhook</gradient></italic></bold>"),
+		// italic, three colours: black, dark red, red
+		gradientEntry("<italic><gradient:#000000:#850000:#FF0000>hiodio</gradient></italic>"),
 		// light purple: the colour of mythic items
 		Map.entry("EliteSouper", new NameStyle(0xFF55FF, false, null, 0, null, 0)));
 
-	/** A name and its look from "<gradient:#8E2DE2:#4A00E0>Wiggox</gradient>", optionally inside <bold> and <italic>: the letters go in even steps from the first colour to the second. */
+	/**
+	 * A name and its look from "<gradient:#8E2DE2:#4A00E0>Wiggox</gradient>", optionally inside <bold> and <italic>: the letters go in even
+	 * steps from the first colour to the second (and on to a third, and so on, where there are more).
+	 */
 	static Map.Entry<String, NameStyle> gradientEntry(String tag) {
 		Matcher m = GRADIENT_TAG.matcher(tag);
 		if (!m.matches()) {
@@ -51,17 +57,25 @@ public final class TabNameColor {
 		}
 		boolean bold = m.group(1).contains("<bold>");
 		boolean italic = m.group(1).contains("<italic>");
-		int from = Integer.parseInt(m.group(2), 16);
-		int to = Integer.parseInt(m.group(3), 16);
-		String name = m.group(4);
+		String[] stopText = m.group(2).split(":");
+		int[] stops = new int[stopText.length];
+		for (int i = 0; i < stops.length; i++) {
+			stops[i] = Integer.parseInt(stopText[i].substring(1), 16);
+		}
+		String name = m.group(3);
 		int[] letters = new int[name.length()];
 		for (int i = 0; i < letters.length; i++) {
 			double t = letters.length == 1 ? 0 : i / (double) (letters.length - 1);
+			double at = t * (stops.length - 1);
+			int segment = Math.min((int) at, stops.length - 2);
+			double within = at - segment;
+			int from = stops[segment];
+			int to = stops[segment + 1];
 			int rgb = 0;
 			for (int shift = 16; shift >= 0; shift -= 8) {
 				int a = (from >> shift) & 0xFF;
 				int b = (to >> shift) & 0xFF;
-				rgb |= (int) Math.round(a + (b - a) * t) << shift;
+				rgb |= (int) Math.round(a + (b - a) * within) << shift;
 			}
 			letters[i] = rgb;
 		}
