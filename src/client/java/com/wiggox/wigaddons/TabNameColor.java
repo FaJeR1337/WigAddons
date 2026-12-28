@@ -31,12 +31,21 @@ import net.minecraft.world.scores.PlayerTeam;
 public final class TabNameColor {
 	/** The names with a colour of their own in the tab list, and the colour: hardcoded, nobody can set one. */
 	private static final Map<String, NameStyle> NAME_COLORS = Map.of(
-		"Wiggox", new NameStyle(0xB11226, false, null, 0, null, 0),
+		// a gradient, one colour for each letter: W i g g o x
+		"Wiggox", new NameStyle(0x8E2DE2, false, null, 0, null, 0, new int[] {0x8E2DE2, 0x8024E2, 0x731BE1, 0x6512E1, 0x5809E0, 0x4A00E0}),
 		// light purple: the colour of mythic items
 		"ocKebin", new NameStyle(0xFF55FF, false, null, 0, null, 0));
 
 	/** How a name is drawn: its colour, whether it is bold, the text (in its own colour) shown in place of the level number in the brackets, or null to leave the number, and a symbol (in its own colour) after the name, or null for none. */
-	record NameStyle(int color, boolean bold, String levelText, int levelTextColor, String suffix, int suffixColor) {
+	record NameStyle(int color, boolean bold, String levelText, int levelTextColor, String suffix, int suffixColor, int[] letters) {
+		NameStyle(int color, boolean bold, String levelText, int levelTextColor, String suffix, int suffixColor) {
+			this(color, bold, levelText, levelTextColor, suffix, suffixColor, null);
+		}
+
+		/** The colour of the letter at this place in the name: its own where the name has a colour for each letter, else the one colour. */
+		int colorAt(int index) {
+			return letters != null && index >= 0 && index < letters.length ? letters[index] : color;
+		}
 	}
 
 	/** The sign legacy colour codes start with. */
@@ -126,7 +135,9 @@ public final class TabNameColor {
 		if (team != null) {
 			out.append(team.getPlayerPrefix());
 		}
-		out.append(Component.literal(name).setStyle(Style.EMPTY.withColor(look.color()).withBold(look.bold())));
+		for (int i = 0; i < name.length(); i++) {
+			out.append(Component.literal(String.valueOf(name.charAt(i))).setStyle(Style.EMPTY.withColor(look.colorAt(i)).withBold(look.bold())));
+		}
 		if (team != null) {
 			out.append(team.getPlayerSuffix());
 		}
@@ -291,8 +302,9 @@ public final class TabNameColor {
 					levelOf = look;
 				}
 				for (int i = at; i < end; i++) {
-					if (!sameColor(styles.get(i), look.color()) || styles.get(i).isBold() != look.bold()) {
-						styles.set(i, styles.get(i).withColor(look.color()).withBold(look.bold()));
+					int letterColor = look.colorAt(i - at);
+					if (!sameColor(styles.get(i), letterColor) || styles.get(i).isBold() != look.bold()) {
+						styles.set(i, styles.get(i).withColor(letterColor).withBold(look.bold()));
 						changed = true;
 					}
 				}
