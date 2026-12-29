@@ -149,20 +149,25 @@ public final class MobHighlight {
 		}
 	}
 
-	/** How far from an invisible mob its visible parts (armor stands wearing heads) are looked for. */
-	private static final double SEGMENT_REACH = 7.0;
+	/** The furthest a chain of segments may reach from the mob. */
+	private static final double SEGMENT_REACH = 20.0;
+	/** How close the next segment has to be to the one before it (the first to the invisible mob) for it to be part of the chain. */
+	private static final double SEGMENT_LINK = 0.5;
 	/** How far from an invisible mob an item display that shows it may be. */
 	private static final double DISPLAY_REACH = 2.5;
 
 	/**
 	 * A segmented mob (a worm) is an invisible mob that holds the name and the hitbox, with armor stands wearing heads for the body
-	 * (or an item display showing one): those are what is to be seen, so they get the highlight too (and the invisible mob itself is then left out: true when parts were found). Pets and other named stands that are not parts are left out.
+	 * (or an item display showing one): those are what is to be seen, so they get the highlight too, and the invisible mob itself is then
+	 * left out (true when parts were found). The stands are taken as a chain: one only counts when it is within {@link #SEGMENT_LINK}
+	 * blocks of the mob or of a segment already in the chain, so stray stands that are not part of it are left out. Pets and named stands that are not parts are left out.
 	 */
 	private static boolean addSegments(Entity body, WigConfig.MobHighlightEntry hit, List<Entity> around) {
 		if (!body.isInvisible()) {
 			return false;
 		}
 		boolean any = false;
+		List<Entity> candidates = new ArrayList<>();
 		for (Entity other : around) {
 			// a mob shown by an item display (a rat: an invisible zombie, with a head shown in its place) has it right on top of the hitbox
 			if (other instanceof net.minecraft.world.entity.Display.ItemDisplay display && other.distanceTo(body) <= DISPLAY_REACH
@@ -177,8 +182,27 @@ public final class MobHighlight {
 			// worn on the head: pets carry theirs in the hand, and are not parts of a mob
 			boolean wearing = !stand.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).isEmpty();
 			if (wearing && !(stand.hasCustomName() && stand.getCustomName() != null && isPetName(stand.getCustomName().getString()))) {
-				found.putIfAbsent(other.getId(), hit);
-				any = true;
+				candidates.add(other);
+			}
+		}
+		// the chain: the mob, then every stand close to one already in it, until no more join
+		List<Entity> chain = new ArrayList<>();
+		chain.add(body);
+		boolean grew = true;
+		while (grew) {
+			grew = false;
+			for (java.util.Iterator<Entity> it = candidates.iterator(); it.hasNext();) {
+				Entity next = it.next();
+				for (Entity link : chain) {
+					if (next.distanceTo(link) <= SEGMENT_LINK) {
+						chain.add(next);
+						it.remove();
+						found.putIfAbsent(next.getId(), hit);
+						any = true;
+						grew = true;
+						break;
+					}
+				}
 			}
 		}
 		return any;
