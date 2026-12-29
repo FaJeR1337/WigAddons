@@ -44,6 +44,13 @@ public final class MobHighlight {
 		});
 	}
 
+	private static final java.util.regex.Pattern PET_NAME = java.util.regex.Pattern.compile("^\\s*\\[Lv\\s*\\d+\\]\\s+\\S+'s\\s");
+
+	/** Whether an armor stand name is a pet's: the level, then the owner's name with 's ("[Lv100] Wiggox's Wolf"). */
+	static boolean isPetName(String name) {
+		return name != null && PET_NAME.matcher(name).find();
+	}
+
 	/** A colour kept as #rrggbb as an opaque ARGB number. */
 	static int colour(String hex) {
 		try {
@@ -95,7 +102,9 @@ public final class MobHighlight {
 			}
 			if (entity instanceof ArmorStand stand) {
 				// a name tag stand floating over a mob: the mob under it is the one to box
-				WigConfig.MobHighlightEntry tagged = entity.hasCustomName() && entity.getCustomName() != null ? match(entity.getCustomName().getString(), mobs) : null;
+				String standName = entity.hasCustomName() && entity.getCustomName() != null ? entity.getCustomName().getString() : null;
+				// a pet ("[Lv100] Name's Wolf") is not a mob to highlight
+				WigConfig.MobHighlightEntry tagged = standName != null && !isPetName(standName) ? match(standName, mobs) : null;
 				if (tagged != null && (!stand.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).isEmpty()
 					|| !stand.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND).isEmpty()
 					|| !stand.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND).isEmpty())) {
