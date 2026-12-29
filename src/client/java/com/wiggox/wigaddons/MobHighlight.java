@@ -126,8 +126,9 @@ public final class MobHighlight {
 					}
 					if (body != null) {
 						found.put(body.getId(), tagged);
-						if (addSegments(body, tagged, around)) {
-							found.remove(body.getId()); // its visible parts carry the highlight: the invisible hitbox is not shown
+						addSegments(body, tagged, around);
+						if (body.isInvisible()) {
+							found.remove(body.getId()); // an invisible hitbox is never shown: its visible parts, if any, carry the highlight
 						}
 					}
 				}
@@ -142,7 +143,8 @@ public final class MobHighlight {
 			WigConfig.MobHighlightEntry hit = match(own, mobs);
 			if (hit != null) {
 				found.put(entity.getId(), hit);
-				if (addSegments(entity, hit, around)) {
+				addSegments(entity, hit, around);
+				if (entity.isInvisible()) {
 					found.remove(entity.getId());
 				}
 			}
