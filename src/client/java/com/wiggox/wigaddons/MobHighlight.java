@@ -93,10 +93,13 @@ public final class MobHighlight {
 			if (entity == mc.player || !entity.isAlive()) {
 				continue;
 			}
-			if (entity instanceof ArmorStand) {
+			if (entity instanceof ArmorStand stand) {
 				// a name tag stand floating over a mob: the mob under it is the one to box
 				WigConfig.MobHighlightEntry tagged = entity.hasCustomName() && entity.getCustomName() != null ? match(entity.getCustomName().getString(), mobs) : null;
-				if (tagged != null) {
+				if (tagged != null && !stand.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).isEmpty()) {
+					// a stand wearing a head is the mob itself (the segments of a worm are stands like this), not a label over one
+					found.put(entity.getId(), tagged);
+				} else if (tagged != null) {
 					Entity body = null;
 					double best = Double.MAX_VALUE;
 					for (Entity other : around) {
