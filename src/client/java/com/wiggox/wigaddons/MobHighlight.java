@@ -106,10 +106,8 @@ public final class MobHighlight {
 				String standName = entity.hasCustomName() && entity.getCustomName() != null ? entity.getCustomName().getString() : null;
 				// a pet ("[Lv100] Name's Wolf") is not a mob to highlight
 				WigConfig.MobHighlightEntry tagged = standName != null && !isPetName(standName) ? match(standName, mobs) : null;
-				if (tagged != null && (!stand.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).isEmpty()
-					|| !stand.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND).isEmpty()
-					|| !stand.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND).isEmpty())) {
-					// a stand wearing a head or holding an item is the mob itself (the segments of a worm, a pet), not a label over one
+				if (tagged != null && !stand.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).isEmpty()) {
+					// a stand wearing a head is the mob itself (the segments of a worm), not a label over one
 					found.put(entity.getId(), tagged);
 				} else if (tagged != null) {
 					Entity body = null;
@@ -170,9 +168,8 @@ public final class MobHighlight {
 			if (!(other instanceof ArmorStand stand) || other.distanceTo(body) > SEGMENT_REACH) {
 				continue;
 			}
-			boolean wearing = !stand.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).isEmpty()
-				|| !stand.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND).isEmpty()
-				|| !stand.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND).isEmpty();
+			// worn on the head: pets carry theirs in the hand, and are not parts of a mob
+			boolean wearing = !stand.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).isEmpty();
 			if (wearing && !(stand.hasCustomName() && stand.getCustomName() != null && isPetName(stand.getCustomName().getString()))) {
 				found.putIfAbsent(other.getId(), hit);
 			}
@@ -206,11 +203,14 @@ public final class MobHighlight {
 				continue;
 			}
 			WigConfig.MobHighlightEntry mob = hit.getValue();
-			if (glowColour(entity) != 0) {
-				continue; // the game draws a real glow outline on this one
+			if (glowColour(entity) != 0 && !(entity instanceof net.minecraft.world.entity.Display)) {
+				continue; // the game draws a real glow outline on this one (not on an item display: that gets a box)
 			}
 			int rgb = colour(mob.color) & 0xFFFFFF;
-			AABB box = entity.getBoundingBox().inflate(0.08);
+			// an item display has next to no hitbox of its own: a box the size of a head around where it is shown
+			AABB box = entity instanceof net.minecraft.world.entity.Display
+				? AABB.ofSize(entity.position().add(0, 0.25, 0), 0.7, 0.7, 0.7)
+				: entity.getBoundingBox().inflate(0.08);
 			var gizmo = Gizmos.cuboid(box, GizmoStyle.stroke(0xFF000000 | rgb, 2.5F));
 			if (mob.esp) {
 				gizmo.setAlwaysOnTop();
