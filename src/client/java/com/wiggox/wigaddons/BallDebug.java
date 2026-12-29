@@ -59,7 +59,9 @@ public final class BallDebug {
 				}
 				String held = "";
 				if (entity instanceof ArmorStand stand) {
-					held = " head=" + stand.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD);
+					held = " head=" + stand.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD)
+						+ " mainhand=" + stand.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND)
+						+ " offhand=" + stand.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND);
 				} else if (entity instanceof ItemEntity item) {
 					held = " item=" + item.getItem();
 				} else if (entity instanceof Display.ItemDisplay display) {
