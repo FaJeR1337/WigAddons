@@ -153,16 +153,18 @@ public final class MobHighlight {
 
 	/** The furthest a chain of segments may reach from the mob. */
 	private static final double SEGMENT_REACH = 20.0;
-	/** How close the next segment has to be to the one before it (the first to the invisible mob) for it to be part of the chain. */
-	private static final double SEGMENT_LINK = 1.2;
+	/** How close the next segment has to be to the one before it for it to be part of the chain (the segments of a water snake are 0.03 apart). */
+	private static final double SEGMENT_LINK = 0.5;
+	/** How close the first segment has to be to the invisible mob: its hitbox parts sit a little away from the visible ones. */
+	private static final double BODY_LINK = 3.0;
 	/** How far from an invisible mob an item display that shows it may be. */
 	private static final double DISPLAY_REACH = 2.5;
 
 	/**
 	 * A segmented mob (a worm) is an invisible mob that holds the name and the hitbox, with armor stands wearing heads for the body
 	 * (or an item display showing one): those are what is to be seen, so they get the highlight too, and the invisible mob itself is then
-	 * left out (true when parts were found). The stands are taken as a chain: one only counts when it is within {@link #SEGMENT_LINK}
-	 * blocks of the mob or of a segment already in the chain, so stray stands that are not part of it are left out. Pets and named stands that are not parts are left out.
+	 * left out (true when parts were found). The stands are taken as a chain: one only counts when it is within {@link #BODY_LINK}
+	 * blocks of the mob or within {@link #SEGMENT_LINK} of a segment already in the chain, so stray stands that are not part of it are left out. Pets and named stands that are not parts are left out.
 	 */
 	private static boolean addSegments(Entity body, WigConfig.MobHighlightEntry hit, List<Entity> around) {
 		if (!body.isInvisible()) {
@@ -196,7 +198,7 @@ public final class MobHighlight {
 			for (java.util.Iterator<Entity> it = candidates.iterator(); it.hasNext();) {
 				Entity next = it.next();
 				for (Entity link : chain) {
-					if (next.distanceTo(link) <= SEGMENT_LINK) {
+					if (next.distanceTo(link) <= (link == body ? BODY_LINK : SEGMENT_LINK)) {
 						chain.add(next);
 						it.remove();
 						found.putIfAbsent(next.getId(), hit);
