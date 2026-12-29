@@ -128,6 +128,7 @@ public final class MobHighlight {
 					}
 					if (body != null) {
 						found.put(body.getId(), tagged);
+						addSegments(body, tagged, around);
 					}
 				}
 				continue;
@@ -141,6 +142,31 @@ public final class MobHighlight {
 			WigConfig.MobHighlightEntry hit = match(own, mobs);
 			if (hit != null) {
 				found.put(entity.getId(), hit);
+				addSegments(entity, hit, around);
+			}
+		}
+	}
+
+	/** How far from an invisible mob its visible parts (armor stands wearing heads) are looked for. */
+	private static final double SEGMENT_REACH = 7.0;
+
+	/**
+	 * A segmented mob (a worm) is an invisible mob that holds the name and the hitbox, with armor stands wearing heads for the body:
+	 * those stands are what is to be seen, so they get the highlight too. Pets and other named stands that are not parts are left out.
+	 */
+	private static void addSegments(Entity body, WigConfig.MobHighlightEntry hit, List<Entity> around) {
+		if (!body.isInvisible()) {
+			return;
+		}
+		for (Entity other : around) {
+			if (!(other instanceof ArmorStand stand) || other.distanceTo(body) > SEGMENT_REACH) {
+				continue;
+			}
+			boolean wearing = !stand.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).isEmpty()
+				|| !stand.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND).isEmpty()
+				|| !stand.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND).isEmpty();
+			if (wearing && !(stand.hasCustomName() && stand.getCustomName() != null && isPetName(stand.getCustomName().getString()))) {
+				found.putIfAbsent(other.getId(), hit);
 			}
 		}
 	}
