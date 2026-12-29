@@ -149,16 +149,24 @@ public final class MobHighlight {
 
 	/** How far from an invisible mob its visible parts (armor stands wearing heads) are looked for. */
 	private static final double SEGMENT_REACH = 7.0;
+	/** How far from an invisible mob an item display that shows it may be. */
+	private static final double DISPLAY_REACH = 2.5;
 
 	/**
-	 * A segmented mob (a worm) is an invisible mob that holds the name and the hitbox, with armor stands wearing heads for the body:
-	 * those stands are what is to be seen, so they get the highlight too. Pets and other named stands that are not parts are left out.
+	 * A segmented mob (a worm) is an invisible mob that holds the name and the hitbox, with armor stands wearing heads for the body
+	 * (or an item display showing one): those are what is to be seen, so they get the highlight too. Pets and other named stands that are not parts are left out.
 	 */
 	private static void addSegments(Entity body, WigConfig.MobHighlightEntry hit, List<Entity> around) {
 		if (!body.isInvisible()) {
 			return;
 		}
 		for (Entity other : around) {
+			// a mob shown by an item display (a rat: an invisible zombie, with a head shown in its place) has it right on top of the hitbox
+			if (other instanceof net.minecraft.world.entity.Display.ItemDisplay display && other.distanceTo(body) <= DISPLAY_REACH
+				&& !display.getSlot(0).get().isEmpty()) {
+				found.putIfAbsent(other.getId(), hit);
+				continue;
+			}
 			if (!(other instanceof ArmorStand stand) || other.distanceTo(body) > SEGMENT_REACH) {
 				continue;
 			}
