@@ -126,7 +126,9 @@ public final class MobHighlight {
 					}
 					if (body != null) {
 						found.put(body.getId(), tagged);
-						addSegments(body, tagged, around);
+						if (addSegments(body, tagged, around)) {
+							found.remove(body.getId()); // its visible parts carry the highlight: the invisible hitbox is not shown
+						}
 					}
 				}
 				continue;
@@ -140,7 +142,9 @@ public final class MobHighlight {
 			WigConfig.MobHighlightEntry hit = match(own, mobs);
 			if (hit != null) {
 				found.put(entity.getId(), hit);
-				addSegments(entity, hit, around);
+				if (addSegments(entity, hit, around)) {
+					found.remove(entity.getId());
+				}
 			}
 		}
 	}
@@ -152,17 +156,19 @@ public final class MobHighlight {
 
 	/**
 	 * A segmented mob (a worm) is an invisible mob that holds the name and the hitbox, with armor stands wearing heads for the body
-	 * (or an item display showing one): those are what is to be seen, so they get the highlight too. Pets and other named stands that are not parts are left out.
+	 * (or an item display showing one): those are what is to be seen, so they get the highlight too (and the invisible mob itself is then left out: true when parts were found). Pets and other named stands that are not parts are left out.
 	 */
-	private static void addSegments(Entity body, WigConfig.MobHighlightEntry hit, List<Entity> around) {
+	private static boolean addSegments(Entity body, WigConfig.MobHighlightEntry hit, List<Entity> around) {
 		if (!body.isInvisible()) {
-			return;
+			return false;
 		}
+		boolean any = false;
 		for (Entity other : around) {
 			// a mob shown by an item display (a rat: an invisible zombie, with a head shown in its place) has it right on top of the hitbox
 			if (other instanceof net.minecraft.world.entity.Display.ItemDisplay display && other.distanceTo(body) <= DISPLAY_REACH
 				&& !display.getSlot(0).get().isEmpty()) {
 				found.putIfAbsent(other.getId(), hit);
+				any = true;
 				continue;
 			}
 			if (!(other instanceof ArmorStand stand) || other.distanceTo(body) > SEGMENT_REACH) {
@@ -172,8 +178,10 @@ public final class MobHighlight {
 			boolean wearing = !stand.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).isEmpty();
 			if (wearing && !(stand.hasCustomName() && stand.getCustomName() != null && isPetName(stand.getCustomName().getString()))) {
 				found.putIfAbsent(other.getId(), hit);
+				any = true;
 			}
 		}
+		return any;
 	}
 
 	/** The colour (ARGB) of the game's own glow outline for this entity, or 0 when it should not get one. */
