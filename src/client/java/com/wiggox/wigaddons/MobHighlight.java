@@ -21,7 +21,8 @@ import net.minecraft.world.phys.AABB;
  * mob (a name tag stand floating above it counts for the mob under it) or the mob's own kind, so "zombie" finds every zombie.
  */
 public final class MobHighlight {
-	private static final double NAME_TAG_REACH = 1.6;
+	/** How far to the side of the mob its name tag stand may be (a moving mob's tag lags a little behind). */
+	private static final double NAME_TAG_REACH = 0.8;
 	private static final int SCAN_TICKS = 4;
 
 	private static int ticks;
@@ -119,7 +120,8 @@ public final class MobHighlight {
 						}
 						double flat = Math.hypot(other.getX() - entity.getX(), other.getZ() - entity.getZ());
 						double above = entity.getY() - other.getY();
-						if (flat < NAME_TAG_REACH && above > -0.5 && above < 4.0 && flat < best) {
+						// right above this mob: from its feet up to a little over its head (the tag of a tall mob floats higher)
+						if (flat < NAME_TAG_REACH && above > -0.2 && above < other.getBbHeight() + 1.5 && flat < best) {
 							best = flat;
 							body = other;
 						}
