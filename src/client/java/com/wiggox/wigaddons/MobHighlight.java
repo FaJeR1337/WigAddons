@@ -100,7 +100,7 @@ public final class MobHighlight {
 					Entity body = null;
 					double best = Double.MAX_VALUE;
 					for (Entity other : around) {
-						if (!(other instanceof LivingEntity) || other instanceof ArmorStand || other instanceof Player) {
+						if (!(other instanceof LivingEntity) || other instanceof ArmorStand || other == mc.player) {
 							continue;
 						}
 						double flat = Math.hypot(other.getX() - entity.getX(), other.getZ() - entity.getZ());
@@ -119,7 +119,9 @@ public final class MobHighlight {
 			if (!(entity instanceof LivingEntity)) {
 				continue;
 			}
-			String own = entity.hasCustomName() && entity.getCustomName() != null ? entity.getCustomName().getString() : "";
+			// a player NPC has no custom name: its name is the profile's
+			String own = entity.hasCustomName() && entity.getCustomName() != null ? entity.getCustomName().getString()
+				: entity instanceof Player player ? player.getGameProfile().name().trim() : "";
 			WigConfig.MobHighlightEntry hit = match(own, mobs);
 			if (hit != null) {
 				found.put(entity.getId(), hit);
