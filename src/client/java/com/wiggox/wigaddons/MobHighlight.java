@@ -237,8 +237,8 @@ public final class MobHighlight {
 				continue;
 			}
 			WigConfig.MobHighlightEntry mob = hit.getValue();
-			if (glowColour(entity) != 0 && !(entity instanceof net.minecraft.world.entity.Display)) {
-				continue; // the game draws a real glow outline on this one (not on an item display: that gets a box)
+			if (glowColour(entity) != 0) {
+				continue; // the game draws a real glow outline on this one
 			}
 			int rgb = colour(mob.color) & 0xFFFFFF;
 			// an item display has next to no hitbox of its own: a box the size of a head around where it is shown
