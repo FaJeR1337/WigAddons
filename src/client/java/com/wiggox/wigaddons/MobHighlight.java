@@ -152,7 +152,7 @@ public final class MobHighlight {
 	/** The furthest a chain of segments may reach from the mob. */
 	private static final double SEGMENT_REACH = 20.0;
 	/** How close the next segment has to be to the one before it (the first to the invisible mob) for it to be part of the chain. */
-	private static final double SEGMENT_LINK = 0.5;
+	private static final double SEGMENT_LINK = 1.2;
 	/** How far from an invisible mob an item display that shows it may be. */
 	private static final double DISPLAY_REACH = 2.5;
 
