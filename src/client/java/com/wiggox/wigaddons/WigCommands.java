@@ -132,6 +132,11 @@ public final class WigCommands {
 				.then(ClientCommands.literal("sack").executes(c -> RitualSack.print()))
 				.then(ClientCommands.literal("sacrifice").executes(c -> RitualSacrifice.toggle())))
 			.then(ClientCommands.literal("scan").executes(c -> ScanDebug.run()))
+			.then(ClientCommands.literal("inputlog").executes(c -> {
+				com.wiggox.wigaddons.ui.WigScreen.inputLog = !com.wiggox.wigaddons.ui.WigScreen.inputLog;
+				Chat.info("Input log " + (com.wiggox.wigaddons.ui.WigScreen.inputLog ? "on: open /wig gui, click around, close it and read the lines." : "off."));
+				return 1;
+			}))
 			.then(ClientCommands.literal("ball").executes(c -> BeachBall.toggle())
 				.then(ClientCommands.literal("log").executes(c -> BeachBall.toggleLog()))
 				.then(ClientCommands.literal("debug").executes(c -> BallDebug.start())))

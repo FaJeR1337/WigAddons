@@ -19,6 +19,15 @@ import net.minecraft.util.FormattedCharSequence;
  * the header, and a tip that appears when the mouse rests on a row.
  */
 public final class WigScreen extends Screen {
+	/** /wig inputlog: print the input that reaches this screen into chat (read it after closing the screen). */
+	public static boolean inputLog;
+
+	private static void logInput(String what) {
+		if (inputLog) {
+			com.wiggox.wigaddons.Chat.info("screen input: " + what);
+		}
+	}
+
 	/** The sections that are open, as "page/key", kept when the screen is rebuilt or opened again. */
 	static final Set<String> OPEN = new HashSet<>();
 	/** The sections that have been shown at least once, for the ones that start open. */
@@ -441,6 +450,7 @@ public final class WigScreen extends Screen {
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+		logInput(String.format("click button=%d at %.0f,%.0f (screen %dx%d)", event.button(), event.x(), event.y(), width, height));
 		Ctx c = Ctx.click(font, (int) event.x(), (int) event.y(), this);
 		// a key picker waiting for a click takes any of them
 		if (focused != null && focused.capturesMouse() && focused.mouseClicked(c, event)) {
@@ -515,6 +525,7 @@ public final class WigScreen extends Screen {
 
 	@Override
 	public boolean mouseReleased(MouseButtonEvent event) {
+		logInput("release button=" + event.button());
 		Ctx c = Ctx.click(font, (int) event.x(), (int) event.y(), this);
 		boolean any = false;
 		for (Object item : items()) {
@@ -527,6 +538,7 @@ public final class WigScreen extends Screen {
 
 	@Override
 	public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
+		logInput(String.format("scroll %.1f", scrollY));
 		if (x >= wx + 8 && x < wx + 8 + Theme.SIDEBAR_WIDTH) {
 			sideScrollTarget -= (float) (scrollY * 20);
 			return true;
@@ -537,6 +549,7 @@ public final class WigScreen extends Screen {
 
 	@Override
 	public boolean keyPressed(KeyEvent event) {
+		logInput("key " + event.key());
 		if (searchFocused && search != null) {
 			if (event.key() == 256) {
 				if (!search.getValue().isEmpty()) {
