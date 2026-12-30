@@ -75,7 +75,7 @@ public final class Autoclicker {
 
 	/** Whether the left mouse button is physically down. */
 	private static boolean leftButtonDown(Minecraft mc) {
-		return org.lwjgl.glfw.GLFW.glfwGetMouseButton(mc.getWindow().handle(), org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
+		return Compat.mouseDown(mc, 0);
 	}
 
 	/** Whether the held item has a Mining Speed line in its lore, or a rarity line ending in PICKAXE or DRILL: pickaxes, drills and the like. */
@@ -148,8 +148,8 @@ public final class Autoclicker {
 		}
 		if (key >= 1 && key <= 9) {
 			// the picker keeps a mouse button as its plain number: 1 right, 2 middle, 3 and 4 the side buttons (0, the left one, can't be told from none)
-			return org.lwjgl.glfw.GLFW.glfwGetMouseButton(mc.getWindow().handle(), key) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
+			return Compat.mouseDown(mc, key);
 		}
-		return InputConstants.isKeyDown(mc.getWindow(), key);
+		return Compat.keyDown(mc, key);
 	}
 }

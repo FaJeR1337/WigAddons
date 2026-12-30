@@ -19,7 +19,7 @@ public final class OpenGuiKey {
 
 	public static void register() {
 		KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("wigaddons", "general"));
-		key = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.wigaddons.open_gui", InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), category));
+		key = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.wigaddons.open_gui", Compat.keyboardType(), InputConstants.UNKNOWN.getValue(), category));
 		ClientTickEvents.END_CLIENT_TICK.register(OpenGuiKey::tick);
 	}
 

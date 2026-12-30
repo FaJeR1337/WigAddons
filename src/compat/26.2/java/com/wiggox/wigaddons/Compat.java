@@ -45,4 +45,24 @@ public final class Compat {
 	public static Object bossOverlay(Minecraft mc) {
 		return mc.gui.hud.getBossOverlay();
 	}
+
+	/** The keyboard kind of key (named KEYSYM in 26.2). */
+	public static com.mojang.blaze3d.platform.InputConstants.Type keyboardType() {
+		return com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM;
+	}
+
+	/** The player's arm swing with the main hand. */
+	public static void swing(net.minecraft.client.player.LocalPlayer player) {
+		player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+	}
+
+	/** Whether a mouse button (0 left, 1 right, 2 middle, then the side buttons) is physically held. */
+	public static boolean mouseDown(Minecraft mc, int button) {
+		return org.lwjgl.glfw.GLFW.glfwGetMouseButton(mc.getWindow().handle(), button) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
+	}
+
+	/** Whether a keyboard key (a GLFW key code) is physically held. */
+	public static boolean keyDown(Minecraft mc, int key) {
+		return com.mojang.blaze3d.platform.InputConstants.isKeyDown(mc.getWindow(), key);
+	}
 }

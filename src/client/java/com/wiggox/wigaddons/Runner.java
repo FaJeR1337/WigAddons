@@ -952,7 +952,7 @@ public final class Runner {
 			return;
 		}
 		mc.gameMode.attack(player, target);
-		player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+		Compat.swing(player);
 		double cps = JERRY_MAX_CPS - HUNT_RANDOM.nextDouble() * JERRY_CPS_SPREAD;
 		jerryNextPunchNanos = now + Math.round(1_000_000_000.0 / cps);
 	}
@@ -1113,7 +1113,7 @@ public final class Runner {
 	private static void useRod(Minecraft mc, LocalPlayer player) {
 		var result = mc.gameMode.useItem(player, net.minecraft.world.InteractionHand.MAIN_HAND);
 		if (result.consumesAction()) {
-			player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+			Compat.swing(player);
 		}
 	}
 
@@ -1949,7 +1949,7 @@ public final class Runner {
 				} else if (lined && tpAimTicks >= 1) {
 					tpBlockedTicks = 0;
 					mc.gameMode.useItem(player, net.minecraft.world.InteractionHand.MAIN_HAND);
-					player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+					Compat.swing(player);
 					tpStart = player.position();
 					tpClicks++;
 					tpCooldownUntil = Math.max(tpCooldownUntil, ticks + TP_COOLDOWN_TICKS); // half a second to the next teleport, whichever starts it

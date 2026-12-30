@@ -327,7 +327,7 @@ final class Entries {
 				};
 			}
 			try {
-				return InputConstants.Type.KEYSYM.getOrCreate(code).getDisplayName().getString();
+				return com.wiggox.wigaddons.Compat.keyboardType().getOrCreate(code).getDisplayName().getString();
 			} catch (RuntimeException e) {
 				return "Key " + code;
 			}

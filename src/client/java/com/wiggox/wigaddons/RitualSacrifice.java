@@ -360,7 +360,7 @@ public final class RitualSacrifice {
 					Direction face = Direction.getApproximateNearest(eye.x - target.x, eye.y - target.y, eye.z - target.z);
 					Vec3 hit = target.add(face.getStepX() * 0.5, face.getStepY() * 0.5, face.getStepZ() * 0.5);
 					mc.gameMode.useItemOn(player, InteractionHand.MAIN_HAND, new BlockHitResult(hit, face, altar, false));
-					player.swing(InteractionHand.MAIN_HAND);
+					Compat.swing(player);
 					enter(Phase.OPENING, jitter(80, 160));
 				} else if (now - phaseAt > TIMEOUT_MS * 2) {
 					stop("could not look at the altar");
