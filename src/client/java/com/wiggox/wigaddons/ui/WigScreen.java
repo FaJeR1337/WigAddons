@@ -450,7 +450,7 @@ public final class WigScreen extends Screen {
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-		logInput(String.format("click button=%d at %.0f,%.0f (screen %dx%d)", event.button(), event.x(), event.y(), width, height));
+		logInput(String.format("click button=%d at %.0f,%.0f (screen %dx%d)", com.wiggox.wigaddons.Compat.button(event), event.x(), event.y(), width, height));
 		Ctx c = Ctx.click(font, (int) event.x(), (int) event.y(), this);
 		// a key picker waiting for a click takes any of them
 		if (focused != null && focused.capturesMouse() && focused.mouseClicked(c, event)) {
@@ -472,7 +472,7 @@ public final class WigScreen extends Screen {
 		search.setFocused(false);
 		// the tabs
 		if (mx >= wx + 8 && mx < wx + 8 + Theme.SIDEBAR_WIDTH && my >= sideTop && my < sideBottom) {
-			if (event.button() == 0) {
+			if (com.wiggox.wigaddons.Compat.button(event) == 0) {
 				double local = my - sideTop - 4 + sideScroll;
 				for (SideItem item : sideItems) {
 					if (item.h > 0 && local >= item.y && local < item.y + 19) {
@@ -525,7 +525,7 @@ public final class WigScreen extends Screen {
 
 	@Override
 	public boolean mouseReleased(MouseButtonEvent event) {
-		logInput("release button=" + event.button());
+		logInput("release button=" + com.wiggox.wigaddons.Compat.button(event));
 		Ctx c = Ctx.click(font, (int) event.x(), (int) event.y(), this);
 		boolean any = false;
 		for (Object item : items()) {
@@ -551,7 +551,7 @@ public final class WigScreen extends Screen {
 	public boolean keyPressed(KeyEvent event) {
 		logInput("key " + event.key());
 		if (searchFocused && search != null) {
-			if (event.key() == 256) {
+			if (event.key() == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE) {
 				if (!search.getValue().isEmpty()) {
 					search.setValue("");
 				}
@@ -568,7 +568,7 @@ public final class WigScreen extends Screen {
 			if (typing) {
 				return true;
 			}
-			if (event.key() == 256) {
+			if (event.key() == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE) {
 				blurFocus();
 				return true;
 			}

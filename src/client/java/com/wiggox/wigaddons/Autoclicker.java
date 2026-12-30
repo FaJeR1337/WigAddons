@@ -125,9 +125,10 @@ public final class Autoclicker {
 		KeyMapping.click(InputConstants.getKey(mapping.saveString()));
 	}
 
-	/** The key bound to the mapping in the picker's numbering: a key code, or the plain button number for the mouse. */
+	/** The key bound to the mapping in the picker's numbering: a key code, or Keys.MOUSE_BASE plus the button for the mouse. */
 	private static int codeOf(KeyMapping mapping) {
-		return InputConstants.getKey(mapping.saveString()).getValue();
+		InputConstants.Key key = InputConstants.getKey(mapping.saveString());
+		return key.getType() == InputConstants.Type.MOUSE ? Keys.mouseCode(Compat.mouseIndex(key.getValue())) : key.getValue();
 	}
 
 	/** Whether the key is the one bound to attack or to use/place: those are what this clicks, so holding one would fight the clicks. */
@@ -135,7 +136,7 @@ public final class Autoclicker {
 		return key != 0 && (key == codeOf(mc.options.keyAttack) || key == codeOf(mc.options.keyUse));
 	}
 
-	/** Whether the picked key is down. 0 and -1 are none; 1 to 9 are mouse buttons (the picker keeps them as their number). */
+	/** Whether the picked key is down. 0 and -1 are none; a mouse button is kept as Keys.MOUSE_BASE plus its number. */
 	private static boolean held(Minecraft mc, int key) {
 		if (key == 0 || key == -1) {
 			return false;
@@ -146,9 +147,8 @@ public final class Autoclicker {
 		if (testHeld) {
 			return true;
 		}
-		if (key >= 1 && key <= 9) {
-			// the picker keeps a mouse button as its plain number: 1 right, 2 middle, 3 and 4 the side buttons (0, the left one, can't be told from none)
-			return Compat.mouseDown(mc, key);
+		if (Keys.isMouse(key)) {
+			return Compat.mouseDown(mc, Keys.mouseIndex(key));
 		}
 		return Compat.keyDown(mc, key);
 	}

@@ -70,4 +70,19 @@ public final class Compat {
 	public static boolean keyDown(Minecraft mc, int key) {
 		return com.mojang.blaze3d.platform.InputConstants.isKeyDown(key);
 	}
+
+	/** A mouse button of the game in the order left 0, right 1, middle 2, then the side buttons (the same in every version). */
+	public static int mouseIndex(int raw) {
+		return switch (raw) {
+			case 1 -> 0; // left
+			case 3 -> 1; // right
+			case 2 -> 2; // middle
+			default -> raw - 1; // the side buttons
+		};
+	}
+
+	/** The button of a click, in that order. */
+	public static int button(net.minecraft.client.input.MouseButtonEvent event) {
+		return mouseIndex(event.button());
+	}
 }

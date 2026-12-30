@@ -57,7 +57,7 @@ final class Entries {
 
 		@Override
 		boolean mouseClicked(Ctx c, MouseButtonEvent event) {
-			if (event.button() == 0 && hit(event.x(), event.y())) {
+			if (com.wiggox.wigaddons.Compat.button(event) == 0 && hit(event.x(), event.y())) {
 				setter.accept(!getter.getAsBoolean());
 				return true;
 			}
@@ -126,7 +126,7 @@ final class Entries {
 
 		@Override
 		boolean mouseClicked(Ctx c, MouseButtonEvent event) {
-			if (box != null && event.button() == 0 && event.x() >= bx && event.x() < bx + controlWidth() && event.y() >= by && event.y() < by + 16) {
+			if (box != null && com.wiggox.wigaddons.Compat.button(event) == 0 && event.x() >= bx && event.x() < bx + controlWidth() && event.y() >= by && event.y() < by + 16) {
 				c.screen.focus(this);
 				focused = true;
 				box.setFocused(true);
@@ -219,7 +219,7 @@ final class Entries {
 
 		@Override
 		boolean mouseClicked(Ctx c, MouseButtonEvent event) {
-			if (event.button() == 0 && event.x() >= tx - 4 && event.x() <= tx + tw + 4 && event.y() >= ry && event.y() < ry + rh) {
+			if (com.wiggox.wigaddons.Compat.button(event) == 0 && event.x() >= tx - 4 && event.x() <= tx + tw + 4 && event.y() >= ry && event.y() < ry + rh) {
 				dragging = true;
 				set(event.x());
 				return true;
@@ -273,7 +273,7 @@ final class Entries {
 
 		@Override
 		boolean mouseClicked(Ctx c, MouseButtonEvent event) {
-			if (event.button() == 0 && event.x() >= rx + rw - 8 - width && event.x() < rx + rw - 8 && hit(event.x(), event.y())) {
+			if (com.wiggox.wigaddons.Compat.button(event) == 0 && event.x() >= rx + rw - 8 - width && event.x() < rx + rw - 8 && hit(event.x(), event.y())) {
 				action.run();
 				return true;
 			}
@@ -319,11 +319,13 @@ final class Entries {
 			if (code == LEFT_MOUSE) {
 				return "Left Mouse";
 			}
-			if (code >= 1 && code <= 9) {
-				return switch (code) {
+			if (com.wiggox.wigaddons.Keys.isMouse(code)) {
+				int index = com.wiggox.wigaddons.Keys.mouseIndex(code);
+				return switch (index) {
+					case 0 -> "Left Mouse";
 					case 1 -> "Right Mouse";
 					case 2 -> "Middle Mouse";
-					default -> "Mouse " + (code + 1);
+					default -> "Mouse " + (index + 1);
 				};
 			}
 			try {
@@ -350,8 +352,8 @@ final class Entries {
 		boolean mouseClicked(Ctx c, MouseButtonEvent event) {
 			if (listening) {
 				// any mouse button but the left one is a key of its own; the left one only where the picker allows it (a second click on the box)
-				if (event.button() != 0) {
-					setter.accept(event.button());
+				if (com.wiggox.wigaddons.Compat.button(event) != 0) {
+					setter.accept(com.wiggox.wigaddons.Keys.mouseCode(com.wiggox.wigaddons.Compat.button(event)));
 					listening = false;
 					return true;
 				}
@@ -363,7 +365,7 @@ final class Entries {
 				listening = false;
 				return true;
 			}
-			if (event.button() == 0 && event.x() >= rx + rw - 8 - controlWidth() && event.x() < rx + rw - 8 && hit(event.x(), event.y())) {
+			if (com.wiggox.wigaddons.Compat.button(event) == 0 && event.x() >= rx + rw - 8 - controlWidth() && event.x() < rx + rw - 8 && hit(event.x(), event.y())) {
 				c.screen.focus(this);
 				listening = true;
 				return true;
@@ -378,10 +380,10 @@ final class Entries {
 			}
 			listening = false;
 			int key = event.key();
-			if (key == 256) {
+			if (key == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE) {
 				return true; // escape: no change
 			}
-			if (key == 259 || key == 261) {
+			if (key == com.mojang.blaze3d.platform.InputConstants.KEY_BACKSPACE || key == com.mojang.blaze3d.platform.InputConstants.KEY_DELETE) {
 				setter.accept(0); // backspace or delete: none
 				return true;
 			}
@@ -544,7 +546,7 @@ final class Entries {
 		boolean mouseClicked(Ctx c, MouseButtonEvent event) {
 			double mx = event.x();
 			double my = event.y();
-			if (event.button() != 0) {
+			if (com.wiggox.wigaddons.Compat.button(event) != 0) {
 				return false;
 			}
 			if (my >= ry && my < ry + Theme.ROW_HEIGHT && hit(mx, my)) {
@@ -772,7 +774,7 @@ final class Entries {
 				return false;
 			}
 			if (event.y() < ry + Theme.ROW_HEIGHT) {
-				if (event.button() == 0) {
+				if (com.wiggox.wigaddons.Compat.button(event) == 0) {
 					setOpen(!open);
 					return true;
 				}
@@ -873,7 +875,7 @@ final class Entries {
 
 		@Override
 		boolean mouseClicked(Ctx c, MouseButtonEvent event) {
-			if (event.button() != 0 || !hit(event.x(), event.y())) {
+			if (com.wiggox.wigaddons.Compat.button(event) != 0 || !hit(event.x(), event.y())) {
 				return false;
 			}
 			int each = (rw - 8) / labels.length;
@@ -944,7 +946,7 @@ final class Entries {
 
 		@Override
 		boolean mouseClicked(Ctx c, MouseButtonEvent event) {
-			if (event.button() != 0 || !hit(event.x(), event.y())) {
+			if (com.wiggox.wigaddons.Compat.button(event) != 0 || !hit(event.x(), event.y())) {
 				return false;
 			}
 			if (field.mouseClicked(c, event)) {
@@ -1029,7 +1031,7 @@ final class Entries {
 
 		@Override
 		boolean mouseClicked(Ctx c, MouseButtonEvent event) {
-			if (event.button() != 0 || !hit(event.x(), event.y())) {
+			if (com.wiggox.wigaddons.Compat.button(event) != 0 || !hit(event.x(), event.y())) {
 				return false;
 			}
 			int cx = rx + rw - 8 - controlWidth();

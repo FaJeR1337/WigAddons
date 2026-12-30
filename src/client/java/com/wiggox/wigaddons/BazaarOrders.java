@@ -59,7 +59,7 @@ public final class BazaarOrders {
 				lastFetch = 0;
 				ScreenEvents.afterExtract(screen).register(BazaarOrders::draw);
 				ScreenMouseEvents.allowMouseClick(screen).register((s, event) -> {
-					if (WigState.config.bazaarOrders && event.button() == 0 && boxWidth > 0 && over(event.x(), event.y())) {
+					if (WigState.config.bazaarOrders && Compat.button(event) == 0 && boxWidth > 0 && over(event.x(), event.y())) {
 						dragging = true;
 						grabX = event.x() - boxLeft;
 						grabY = event.y() - boxTop;

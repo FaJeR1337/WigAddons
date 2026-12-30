@@ -168,6 +168,8 @@ public final class WigConfig {
 	public double bazaarHudY = 0.2;
 	public boolean autoclickerOn = false;
 	public int autoLeftCps = 10;
+	/** 0 until the picked keys were moved to the new way of keeping them: a mouse button as 1000 plus its number, in every game version. */
+	public int keyFormat = 0;
 	public int autoLeftKey = 0;
 	/** The left autoclicker does nothing while the held item has Mining Speed in its lore (pickaxes, drills). */
 	public boolean autoLeftIgnoreMining = true;
@@ -524,6 +526,16 @@ public final class WigConfig {
 		tinySneakHold = Math.max(50, Math.min(3000, tinySneakHold));
 		tinyReaction = Math.max(0, Math.min(2000, tinyReaction));
 		ballBounces = Math.max(1, Math.min(200, ballBounces));
+		if (keyFormat < 1) {
+			// before: a mouse button was kept as its plain number 1 to 9; now as 1000 plus it (a keyboard key can be any small number in 26.3)
+			if (autoLeftKey >= 1 && autoLeftKey <= 9) {
+				autoLeftKey += 1000;
+			}
+			if (autoRightKey >= 1 && autoRightKey <= 9) {
+				autoRightKey += 1000;
+			}
+			keyFormat = 1;
+		}
 		ritualMaxOrderSize = Math.max(0, Math.min(71_680, ritualMaxOrderSize));
 		if (!(ritualMinProfit >= 0 && ritualMinProfit <= 1e12)) {
 			ritualMinProfit = d.ritualMinProfit;

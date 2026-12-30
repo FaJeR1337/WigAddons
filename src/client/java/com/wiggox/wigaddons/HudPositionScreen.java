@@ -11,7 +11,7 @@ import net.minecraft.world.item.ItemStack;
 
 /** Drag the HUD box where you want it. Scroll to resize it, R to put it back, Esc to finish. */
 public final class HudPositionScreen extends net.minecraft.client.gui.screens.Screen {
-	private static final int KEY_R = 82;
+	private static final int KEY_R = com.mojang.blaze3d.platform.InputConstants.KEY_R;
 
 	private boolean dragging;
 	private int grabX;
@@ -40,7 +40,7 @@ public final class HudPositionScreen extends net.minecraft.client.gui.screens.Sc
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-		if (event.button() == 0 && inside(event.x(), event.y())) {
+		if (Compat.button(event) == 0 && inside(event.x(), event.y())) {
 			dragging = true;
 			grabX = (int) event.x() - box[0];
 			grabY = (int) event.y() - box[1];

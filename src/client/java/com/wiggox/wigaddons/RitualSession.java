@@ -62,7 +62,7 @@ public final class RitualSession {
 	/** In the inventory (or any container), the box can be picked up with the left mouse button and put down somewhere else. */
 	private static void hookScreen(net.minecraft.client.gui.screens.Screen screen) {
 		net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents.allowMouseClick(screen).register((s, event) -> {
-			if (WigState.config.ritualSession && inArea && event.button() == 0 && over(event.x(), event.y())) {
+			if (WigState.config.ritualSession && inArea && Compat.button(event) == 0 && over(event.x(), event.y())) {
 				dragging = true;
 				grabX = event.x() - boxLeft;
 				grabY = event.y() - boxTop;
