@@ -458,6 +458,7 @@ public final class WigScreen extends Screen {
 		}
 		double mx = event.x();
 		double my = event.y();
+		logInput(String.format("zones: window %d,%d %dx%d, sidebar y %d..%d, content x %d..%d y %d..%d", wx, wy, ww, wh, sideTop, sideBottom, contentLeft, contentRight, contentTop, contentBottom));
 		// the search box
 		int searchW = 134;
 		int sx = wx + ww - searchW - 10;
@@ -481,6 +482,7 @@ public final class WigScreen extends Screen {
 								OPEN_GROUPS.add(item.group);
 							}
 						} else {
+							logInput("tab " + pages.get(item.page).id);
 							blurFocus();
 							if (item.page != selected || !query().isEmpty()) {
 								selected = item.page;
@@ -501,12 +503,15 @@ public final class WigScreen extends Screen {
 			blurFocus();
 			for (Object item : items()) {
 				if (item instanceof Entry entry && entry.hit(mx, my)) {
-					if (entry.mouseClicked(c, event)) {
+					boolean took = entry.mouseClicked(c, event);
+					logInput("row " + entry.key + " (" + entry.name + ") took it: " + took);
+					if (took) {
 						return true;
 					}
 					break;
 				}
 			}
+			logInput("content area, no row there");
 			return true;
 		}
 		return super.mouseClicked(event, doubleClick);
